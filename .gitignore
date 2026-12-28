@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.keystore
+*.jks
+*.idsig
+/preview/gen5w-home.html
+/preview/gen5w-home.png
+
+# 서명 키와 빌드 결과
+*.keystore
+android-launcher/out/
+releases/
