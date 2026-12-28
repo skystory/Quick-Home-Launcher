@@ -10,3 +10,4 @@ __pycache__/
 *.keystore
 android-launcher/out/
 releases/
+dist/

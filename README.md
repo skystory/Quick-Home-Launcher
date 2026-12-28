@@ -18,7 +18,7 @@ Gen5W 헤드유닛(Android 4.4)용 가로 홈 런처입니다. **단풍(danpung)
 
 NEMESIS 패키지 ID는 `Quick-Home-Launcher`, Android 앱 ID는 `io.github.skystory.quickhomelauncher`입니다(Android 앱 ID에는 하이픈을 쓸 수 없음). 패키지 ID가 앱 ID와 같던 1.0.1 이하를 설치했다면 **새 버전을 설치하기 전에** NEMESIS에서 제거합니다.
 
-1. `Quick-Home-Launcher-1.2.0-USB.zip`을 FAT32 USB 최상위에 풀고, 정차 상태에서 NEMESIS로 설치합니다.
+1. `Quick-Home-Launcher-1.2.0-usb.zip`을 FAT32 USB 최상위에 풀고, 정차 상태에서 NEMESIS로 설치합니다.
 2. 홈 버튼을 누르고 Quick-Home-Launcher를 고른 뒤 **항상**을 누릅니다.
 
 ## AP 아이콘
@@ -78,8 +78,12 @@ NEMESIS 패키지 ID는 `Quick-Home-Launcher`, Android 앱 ID는 `io.github.skys
 export PLATFORM_JAR=/path/to/android.jar      # API 19 이상
 export D8_JAR=/path/to/build-tools/lib/d8.jar
 bash android-launcher/build.sh
-python3 tools/package_release.py              # releases/<버전>/ 에 NEMESIS·USB ZIP
 ```
+
+빌드가 끝나면 설치 파일 두 개가 `dist/`에 생깁니다. 같은 버전을 다시 빌드하면 덮어쓰고, 다른 버전의 파일은 그대로 둡니다.
+
+- `Quick-Home-Launcher-<버전>-usb.zip`: USB 설치용. 압축을 풀어 USB 최상위에 넣습니다.
+- `Quick-Home-Launcher-<버전>-nemesis.zip`: NEMESIS 패키지 그대로
 
 서명 키는 `android-launcher/release.keystore`입니다. **git에 올라가지 않으니 따로 보관하세요.** 키를 잃으면 설치된 앱을 그대로 업데이트할 수 없습니다.
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Quick-Home-Launcher APK 빌드: javac → d8 → aapt → zipalign → apksigner (Android 4.4 = API 19)
-#   필요: JDK 17 이상, zip, aapt·zipalign·apksigner (우분투 패키지 또는 Android SDK build-tools)
+# Quick-Home-Launcher 빌드: javac → d8 → aapt → zipalign → apksigner → dist/ 에 설치 ZIP 2개 (Android 4.4 = API 19)
+#   필요: JDK 17 이상, Python 3, zip, aapt·zipalign·apksigner (우분투 패키지 또는 Android SDK build-tools)
 #   PLATFORM_JAR      android.jar (API 19 이상)
 #   D8_JAR            com.android.tools.r8.D8 가 든 jar (build-tools 의 lib/d8.jar 등)
 #   RELEASE_KEYSTORE  서명 키(기본 android-launcher/release.keystore). 업데이트하려면 늘 같은 키를 쓴다
-#   BUILD_UNSIGNED=1  서명 없이 컴파일만 확인
+#   BUILD_UNSIGNED=1  서명 없이 컴파일만 확인(설치 ZIP 은 만들지 않음)
 set -eu
 cd "$(dirname "$0")"
 : "${PLATFORM_JAR:?PLATFORM_JAR 에 android.jar 경로를 지정하세요}"
@@ -34,3 +34,4 @@ apksigner sign --ks "$RELEASE_KEYSTORE" --ks-key-alias "$KEY_ALIAS" --ks-pass "p
     --min-sdk-version 19 --v1-signing-enabled true --v2-signing-enabled true --v4-signing-enabled false \
     --out out/QuickHomeLauncher.apk "$build_dir/aligned.apk"
 apksigner verify --verbose --min-sdk-version 19 out/QuickHomeLauncher.apk | head -4
+python3 ../tools/package_release.py

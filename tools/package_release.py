@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""NEMESIS 패키지 ZIP 과 USB 설치 ZIP 을 만들고 결과물을 다시 열어 확인한다.
+"""NEMESIS 패키지 ZIP 과 USB 설치 ZIP 을 dist/ 에 만들고 결과물을 다시 열어 확인한다.
 
-사용: python3 tools/package_release.py   (먼저 android-launcher/build.sh 로 APK 를 만든다)"""
+android-launcher/build.sh 가 서명한 APK 를 만든 뒤 자동으로 실행한다. 따로 실행해도 된다."""
 import hashlib
 import io
 import re
@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APP_ID = 'io.github.skystory.quickhomelauncher'            # Android 앱 ID. 하이픈을 쓸 수 없어 패키지 ID 와 다르다
 PACKAGE_ID = 'Quick-Home-Launcher'                     # NEMESIS 패키지 ID
 APK_FILE = ROOT / 'android-launcher/out/QuickHomeLauncher.apk'
+DIST_DIR = ROOT / 'dist'
 FIXED_TIME = (2026, 12, 27, 0, 0, 0)                 # 같은 입력이면 같은 ZIP 이 나오게
 SCRIPT_NAMES = ('scripts/identify-vehicle.sh', 'scripts/preserve-vehicle.sh', 'bin/danpung-status.sh', 'bin/save-log.sh')
 
@@ -81,14 +82,10 @@ short-desc="{metadata_value(metadata, 'short-desc')}"
 '''
     usb_data = build_zip({'NEMESIS.data': usb_metadata.encode(), 'README.txt': usb_readme.encode(), package_path: package_data})
 
-    release_dir = ROOT / 'releases' / version
-    release_dir.mkdir(parents=True, exist_ok=True)
-    checksums = ''
-    for name, data in ((f'Quick-Home-Launcher-{version}-NEMESIS.zip', package_data), (f'Quick-Home-Launcher-{version}-USB.zip', usb_data)):
-        (release_dir / name).write_bytes(data)
-        checksums += f'{hashlib.sha256(data).hexdigest()}  {name}\n'
-    (release_dir / 'SHA256SUMS').write_text(checksums)
-    print(checksums, end='')
+    DIST_DIR.mkdir(exist_ok=True)
+    for zip_name, zip_data in ((f'{PACKAGE_ID}-{version}-nemesis.zip', package_data), (f'{PACKAGE_ID}-{version}-usb.zip', usb_data)):
+        (DIST_DIR / zip_name).write_bytes(zip_data)
+        print(f'dist/{zip_name}  sha256 {hashlib.sha256(zip_data).hexdigest()}')
 
 
 if __name__ == '__main__':
