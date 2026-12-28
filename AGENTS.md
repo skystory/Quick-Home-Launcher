@@ -11,6 +11,7 @@
 | --- | --- |
 | Wi-Fi 상태 판정·문구 | `ApStatus.java`, `package/bin/danpung-status.sh` |
 | 로그 기록·USB 저장 | `EventLog.java`, `LogExport.java`, `package/bin/save-log.sh` |
+| 시스템 정보·부팅 기록 | `SystemMonitor.java`, `ProcessUsage.java`, `DeviceStats.java`, `BootReport.java` |
 | 폰 프로젝션·앱 실행 | `CarServices.java`, `PhoneLink.java`, `PhoneState.java` |
 | 메뉴·배경 | `WallpaperMenu.java`, `Wallpaper.java`, `assets/wallpapers.json` |
 | 시동 안전 안내 | `StartupNotice.java` |

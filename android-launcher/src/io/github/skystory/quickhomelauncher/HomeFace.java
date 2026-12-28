@@ -74,12 +74,18 @@ final class HomeFace {
         root.addView(canvas,new FrameLayout.LayoutParams(px(1280),px(456),Gravity.CENTER));
         activity.setContentView(root);
         performance = new TextView(activity);
-        performance.setTypeface(korean); performance.setTextColor(Color.WHITE); performance.setBackgroundColor(Color.BLACK);
-        performance.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(12, px(16)));
-        performance.setIncludeFontPadding(false); performance.setPadding(px(3), px(2), px(3), px(2));
+        // 날씨 아래의 빈 자리(설계 좌표 y 400~456)에 두 줄로 들어간다
+        performance.setTypeface(korean); performance.setTextColor(0xffe6ebf2);
+        performance.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(12, px(14)));
+        performance.setIncludeFontPadding(false); performance.setGravity(Gravity.RIGHT);
+        performance.setPadding(px(10), px(4), px(10), px(4));
+        performance.setMaxLines(2); performance.setMaxWidth(px(560));
+        GradientDrawable infoBackground = new GradientDrawable();
+        infoBackground.setColor(0x8c0a1020); infoBackground.setCornerRadius(px(6));
+        performance.setBackground(infoBackground);
         performance.setVisibility(View.GONE);
-        FrameLayout.LayoutParams overlay = new FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT | Gravity.BOTTOM);
-        root.addView(performance, overlay);
+        FrameLayout.LayoutParams infoPlace = new FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT | Gravity.BOTTOM);
+        infoPlace.rightMargin = px(24); infoPlace.bottomMargin = px(8);
         ImageView scene = image("home_chrome");
         scene.setScaleType(ImageView.ScaleType.FIT_XY); place(scene,0,0,1280,456);
 
@@ -175,16 +181,24 @@ final class HomeFace {
         placeToolbarGlyph(managerGlyph,box("#nemesis-glyph"));
         action("네메시스 매니저 열기","#nemesis-button",nemesis);
         action("기본 홈 돌아가기","#home-button",home);
+        root.addView(performance, infoPlace);
     }
 
-    void labs(final Runnable open) {
+    /** 오른쪽 아래 정보를 누르거나 프로필 이름을 길게 누르면 프로세스 목록을 연다. */
+    void systemMonitor(final Runnable open) {
+        performance.setClickable(true);
+        performance.setFocusable(true);
+        performance.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View view) { open.run(); }
+        });
         profile.setFocusable(true);
         profile.setOnLongClickListener(new View.OnLongClickListener() {
             public boolean onLongClick(View view) { open.run(); return true; }
         });
     }
 
-    void performance(String text) {
+    /** null 이면 숨긴다. */
+    void systemInfo(String text) {
         performance.setText(text == null ? "" : text);
         performance.setVisibility(text == null ? View.GONE : View.VISIBLE);
     }
@@ -248,7 +262,7 @@ final class HomeFace {
             place(clockTarget,show ? box("#clock-menu-trigger") : design.withoutProfile("#clock-menu-trigger"));
             profileVisible = show;
         }
-        profile.setText(title); profile.setContentDescription(title + ". 길게 눌러 실험실 열기"); greeting.setText(hello); clock.setText(hhmm); period.setText(ampm); date.setText(day);
+        profile.setText(title); profile.setContentDescription(title + ". 길게 눌러 시스템 정보 열기"); greeting.setText(hello); clock.setText(hhmm); period.setText(ampm); date.setText(day);
         period.setVisibility(ampm.isEmpty() ? View.INVISIBLE : View.VISIBLE);
         String clockDescription = ampm.isEmpty() ? hhmm : ampm + " " + hhmm;
         clockTarget.setContentDescription(clockDescription + ". 길게 눌러 런처 메뉴 열기");

@@ -9,7 +9,7 @@
 
 ## 읽는 값
 
-`package/bin/danpung-status.sh`를 NEMESIS root 채널로(`sh /data/nemesis/apps/Quick-Home-Launcher/bin/danpung-status.sh`) 5초마다 실행합니다(홈 화면이 보일 때만). mksh 내장 명령과 `getprop`만 쓰고, 드라이버·단풍의 스크립트를 실행하거나 파일을 쓰지 않습니다.
+`package/bin/danpung-status.sh`를 NEMESIS root 채널로(`sh /data/nemesis/apps/Quick-Home-Launcher/bin/danpung-status.sh`) 5초마다 실행합니다(홈 화면이 보일 때만, 같은 상태가 1분 이어지면 15초마다). mksh 내장 명령과 `getprop`만 쓰고, 드라이버·단풍의 스크립트를 실행하거나 파일을 쓰지 않습니다.
 
 | 값 | 출처 |
 | --- | --- |

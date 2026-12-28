@@ -26,7 +26,7 @@ public final class QuickHomeLauncher extends Activity {
     private PhoneLink links;
     private ProfileName profile;
     private ApStatus ap;
-    private LabsMenu labs;
+    private SystemMonitor monitor;
     private long weatherReceived;
     private static String lastPhoneConnection = "";
     private String pendingPhoneConnection = "";
@@ -88,8 +88,8 @@ public final class QuickHomeLauncher extends Activity {
                 }});
         ap = new ApStatus(this, new Runnable() { public void run() { updateApIcon(); } });
         face.apStatus(ap.state());
-        labs = new LabsMenu(this, face);
-        face.labs(new Runnable() { public void run() { labs.show(); } });
+        monitor = new SystemMonitor(this, face);
+        face.systemMonitor(new Runnable() { public void run() { monitor.show(); } });
         profile = new ProfileName(this,new Runnable() { public void run() { showClock(); } });
         links = new PhoneLink(this,new Runnable() { public void run() { showProjection(); } });
         nowPlaying = new NowPlayingFeed(this, new NowPlayingFeed.Listener() {
@@ -201,7 +201,7 @@ public final class QuickHomeLauncher extends Activity {
         packages.addDataScheme("package");
         registerReceiver(managerChanges,packages);
         visible = true; face.nemesisIcon(car.nemesisIcon()); links.start();
-        labs.start(); ap.start(); profile.start(); tick.run(); showProjection();
+        monitor.start(); ap.start(); profile.start(); tick.run(); showProjection();
         nowPlaying.start();
         if (SystemClock.elapsedRealtime() - weatherReceived >= 30 * 60 * 1000L) showWeather(new WeatherFeed.Report());
         feed.start(); handler.postDelayed(request, 10 * 60 * 1000L);
@@ -213,7 +213,7 @@ public final class QuickHomeLauncher extends Activity {
             unregisterReceiver(clockChanges);
             unregisterReceiver(managerChanges);
         }
-        labs.stop(); nowPlaying.stop();
+        monitor.stop(); nowPlaying.stop();
         visible = false; ap.stop(); profile.stop(); links.stop(); car.activePackage = "";
         feed.stop(); handler.removeCallbacksAndMessages(null);
         pendingPhoneConnection = "";

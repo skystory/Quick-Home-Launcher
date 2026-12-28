@@ -60,6 +60,8 @@ final class ApStatus {
     /** 동글·데몬·핫스팟이 준비되기를 기다려 주는 시간. 부팅 직후에는 더 오래 기다린다. */
     static final long BOOT_START_SECONDS = 150, WAIT_LIMIT_SECONDS = 60;
     private static final long DRIVER_POLL_MS = 5000L, STOCK_POLL_MS = 3000L;   // 드라이버 스냅샷이 5초마다 갱신된다
+    /** 같은 상태가 이만큼 이어지면 root 스크립트를 덜 자주 실행한다. */
+    static final long STEADY_SECONDS = 60, STEADY_POLL_MS = 15000L;
     static final String PROBE_COMMAND = "sh " + RootCommand.PACKAGE_DIR + "/bin/danpung-status.sh";
     private static final String SOURCE = "ap_stock";
     private static final Report NONE = new Report(State.UNKNOWN, "", false);
@@ -73,6 +75,8 @@ final class ApStatus {
     private static String lastLogged = "";
     private String waitingReason = "";
     private long waitingSince;
+    private String steadyReason = "";
+    private long steadySince;
 
     ApStatus(Context context, Runnable changed) {
         this.context = context;
@@ -114,6 +118,7 @@ final class ApStatus {
         started = false;
         generation++;
         waitingReason = "";
+        steadyReason = "";
         if (worker != null) worker.interrupt();
         main.removeCallbacks(poll);
     }
@@ -139,7 +144,7 @@ final class ApStatus {
                             Report limited = limitWaiting(next, SystemClock.elapsedRealtime() / 1000L);
                             logChange("동글", limited, raw);
                             publish(limited);
-                            main.postDelayed(poll, DRIVER_POLL_MS);
+                            main.postDelayed(poll, nextPollMs(limited, SystemClock.elapsedRealtime() / 1000L));
                         }
                     });
                 }
@@ -166,6 +171,17 @@ final class ApStatus {
             text.append(line.trim());
         }
         return text.toString();
+    }
+
+    private long nextPollMs(Report next, long nowSeconds) {
+        String current = next.state + "/" + next.reason;
+        if (!current.equals(steadyReason)) { steadyReason = current; steadySince = nowSeconds; }
+        return pollMs(next.state, nowSeconds - steadySince);
+    }
+
+    /** 준비 중일 때는 곧 바뀔 수 있으므로 늦추지 않는다. */
+    static long pollMs(State state, long steadySeconds) {
+        return state != State.WAITING && steadySeconds >= STEADY_SECONDS ? STEADY_POLL_MS : DRIVER_POLL_MS;
     }
 
     private void publish(Report next) { report = next; changed.run(); }

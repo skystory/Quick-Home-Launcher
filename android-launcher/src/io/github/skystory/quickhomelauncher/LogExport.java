@@ -61,11 +61,15 @@ final class LogExport {
     /** 저장하는 순간의 버전과 동글 상태 */
     private static String header(Activity activity) {
         String status = RootCommand.run(ApStatus.PROBE_COMMAND, 4000L).trim();
+        ProcessUsage.Snapshot now = new ProcessUsage(new File("/proc")).read();
         return "Quick-Home-Launcher 로그\n"
                 + "앱: " + LauncherApplication.version(activity) + "\n"
-                + "펌웨어: " + android.os.Build.PRODUCT + " / " + android.os.Build.DISPLAY + "\n"
+                + "펌웨어: " + LauncherApplication.firmware() + "\n"
                 + "부팅 뒤: " + SystemClock.elapsedRealtime() / 1000L + "초\n"
-                + "Wi-Fi 표시: " + (ApStatus.stockSource(activity) ? "차량 내장 Wi-Fi" : "단풍 동글") + "\n"
+                + "설정: " + LauncherApplication.settings(activity) + "\n"
+                + "온도 센서: " + DeviceStats.temperatureSource() + "\n"
+                + "시스템: " + BootReport.system(null, now) + " (CPU 는 부팅부터 평균)\n"
+                + "부팅 뒤 쓴 CPU 시간: " + BootReport.cpuTimes(ProcessUsage.compare(null, now), 20) + "\n"
                 + "--- 저장할 때의 동글 상태 ---\n"
                 + (status.isEmpty() ? "(읽지 못함)" : status) + "\n"
                 + "--- 기록 ---\n";

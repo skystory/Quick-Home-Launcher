@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** Device-wide /proc counters; no root, process list, tracing or persistent logs. */
+/** Device-wide /proc counters. Process usage is in ProcessUsage. */
 final class PerformanceStats {
     static final class Cpu {
         final long total, idle;
