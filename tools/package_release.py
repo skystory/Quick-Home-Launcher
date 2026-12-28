@@ -14,7 +14,8 @@ PACKAGE_ID = 'Quick-Home-Launcher'                     # NEMESIS 패키지 ID
 APK_FILE = ROOT / 'android-launcher/out/QuickHomeLauncher.apk'
 DIST_DIR = ROOT / 'dist'
 FIXED_TIME = (2026, 12, 27, 0, 0, 0)                 # 같은 입력이면 같은 ZIP 이 나오게
-SCRIPT_NAMES = ('scripts/identify-vehicle.sh', 'scripts/preserve-vehicle.sh', 'bin/danpung-status.sh', 'bin/save-log.sh')
+SCRIPT_NAMES = ('scripts/identify-vehicle.sh', 'scripts/preserve-vehicle.sh', 'bin/danpung-status.sh', 'bin/save-log.sh',
+                'bin/system-survey.sh')
 
 
 def build_zip(entries):

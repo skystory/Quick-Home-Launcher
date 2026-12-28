@@ -34,6 +34,7 @@ jobs:
         run: |
           python3 tests/danpung_probe_test.py
           python3 tests/save_log_test.py
+          python3 tests/system_survey_test.py
           TEST_CLASSES="$RUNNER_TEMP/checks:$PLATFORM_JAR" TEST_SHELL=$(command -v mksh) python3 tests/safety_sender_test.py
           python3 tests/projection_entry_test.py
           TEST_SHELL=$(command -v mksh) python3 tests/vehicle_install_test.py
