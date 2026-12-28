@@ -33,5 +33,6 @@ fi
 apksigner sign --ks "$RELEASE_KEYSTORE" --ks-key-alias "$KEY_ALIAS" --ks-pass "pass:$KEYSTORE_PASSWORD" \
     --min-sdk-version 19 --v1-signing-enabled true --v2-signing-enabled true --v4-signing-enabled false \
     --out out/QuickHomeLauncher.apk "$build_dir/aligned.apk"
-apksigner verify --verbose --min-sdk-version 19 out/QuickHomeLauncher.apk | head -4
+apksigner verify --verbose --min-sdk-version 19 out/QuickHomeLauncher.apk > "$build_dir/verify.txt"   # 실패하면 여기서 멈춘다
+head -4 "$build_dir/verify.txt"
 python3 ../tools/package_release.py

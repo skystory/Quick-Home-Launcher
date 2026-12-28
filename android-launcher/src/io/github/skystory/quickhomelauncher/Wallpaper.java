@@ -68,7 +68,8 @@ final class Wallpaper {
     }
 
     private static Catalog catalog;
-    private static Catalog catalog(Context context) {
+    /** 기록 스레드에서도 부른다. */
+    private static synchronized Catalog catalog(Context context) {
         if (catalog == null) {
             try { catalog = new Catalog(context); }
             catch (Exception invalid) { throw new IllegalStateException("Invalid wallpaper catalog", invalid); }

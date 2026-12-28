@@ -22,7 +22,7 @@ final class BootReport {
     private static Thread worker;
     private static long lastSleepMs = -1;
 
-    /** 앱 프로세스가 시작될 때 부른다. 한 부팅에 한 번만 기록한다. */
+    /** 앱 프로세스가 시작될 때 부른다. 한 부팅에 한 번만 끝까지 기록하고, 도중에 프로세스가 죽었으면 이어서 한다. */
     static void start(final Context context) {
         lastSleepMs = sleepMs();
         context.registerReceiver(new BroadcastReceiver() {
@@ -30,27 +30,30 @@ final class BootReport {
                 long now = sleepMs();
                 boolean resumed = StartupNotice.resumed(lastSleepMs, now);
                 lastSleepMs = now;
-                if (resumed) run("절전 복귀", SystemClock.elapsedRealtime() / 1000L, RESUME_SECONDS, false);
+                if (resumed) run("절전 복귀", SystemClock.elapsedRealtime() / 1000L, RESUME_SECONDS, false, null);
             }
         }, new IntentFilter(Intent.ACTION_SCREEN_ON));
 
-        String boot = PerformanceStats.read("/proc/sys/kernel/random/boot_id", true).trim();
-        SharedPreferences settings = context.getSharedPreferences("home_ui", Context.MODE_PRIVATE);
+        final String boot = PerformanceStats.read("/proc/sys/kernel/random/boot_id", true).trim();
+        final SharedPreferences settings = context.getSharedPreferences("home_ui", Context.MODE_PRIVATE);
         if (boot.isEmpty() || boot.equals(settings.getString(KEY, ""))) return;
-        settings.edit().putString(KEY, boot).apply();
-        run("부팅", 0, BOOT_SECONDS, true);
+        run("부팅", 0, BOOT_SECONDS, true, new Runnable() {
+            @Override public void run() { settings.edit().putString(KEY, boot).apply(); }
+        });
     }
 
     private static long sleepMs() { return SystemClock.elapsedRealtime() - SystemClock.uptimeMillis(); }
 
-    private static synchronized void run(final String label, final long baseSeconds, final long[] targets, final boolean sinceBoot) {
-        if (worker != null && worker.isAlive()) return;
+    private static synchronized void run(final String label, final long baseSeconds, final long[] targets, final boolean sinceBoot,
+            final Runnable finished) {
+        if (worker != null) worker.interrupt();               // 부팅 기록 도중에 잠들었다 깨어나면 복귀 기록으로 바꾼다
         worker = new Thread("quick-home-boot-report") {
             @Override public void run() {
                 Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
                 try { record(label, baseSeconds, targets, sinceBoot); }
                 catch (InterruptedException stopped) { Thread.currentThread().interrupt(); }
                 catch (RuntimeException failed) { EventLog.error("부팅 기록", failed); }
+                finally { if (finished != null) finished.run(); }
             }
         };
         worker.setDaemon(true);
@@ -69,8 +72,11 @@ final class BootReport {
                 Thread.sleep(Math.min(waitSeconds, 5) * 1000L);
             latest = reader.read();
             long seconds = SystemClock.elapsedRealtime() / 1000L - baseSeconds;
+            i = Math.max(i, firstTarget(targets, seconds));   // 자는 동안 지나간 때를 몰아서 적지 않는다
+            List<ProcessUsage.Usage> usages = ProcessUsage.compare(previous, latest);
             EventLog.write(label, seconds + "초 | " + system(previous, latest) + " | " + (previous == null ? "부팅부터 평균" : "직전 기록부터 평균")
-                    + ": " + ProcessUsage.summary(ProcessUsage.compare(previous, latest), TOP_COUNT));
+                    + ": " + ProcessUsage.summary(usages, TOP_COUNT)
+                    + " | 목록 밖 " + PerformanceStats.percent(ProcessUsage.unlistedPercent(previous, latest, usages)));
             previous = latest;
         }
         if (!sinceBoot || latest == null) return;

@@ -40,6 +40,7 @@ public final class SystemInfoCheck {
         same("danpungwifi.ApDaemon", ProcessUsage.readableName("/system/bin/app_process\0/system/bin\0danpungwifi.ApDaemon\0daemon\0"));
         same("dp-usbwifi-provider", ProcessUsage.readableName("/system/bin/app_process\0/system/bin\0--nice-name=dp-usbwifi-provider\0X\0"));
         same("sh Danpung-Only-WiFidriver/service.sh", ProcessUsage.readableName("sh\0/data/nemesis/apps/Danpung-Only-WiFidriver/service.sh\0"));
+        same("sh", ProcessUsage.readableName("sh\0-c\0exec 9</;echo 1 >/dev/null;\0"));
         same("system_server", ProcessUsage.readableName("system_server\0\0\0"));
         same("logcat", ProcessUsage.readableName("logcat\0-v\0time\0"));
         same("단풍전용드라이버", ProcessUsage.label("danpungwifi.ApDaemon"));
@@ -80,6 +81,23 @@ public final class SystemInfoCheck {
         same("[5초 com.example.app, 90초 new]", ProcessUsage.startOrder(after, 1000).toString());
         expect(ProcessUsage.startOrder(after, 10).size() == 2, "긴 목록은 여러 줄");
         expect(new ProcessUsage(new File(proc, "none")).read().entries.isEmpty(), "없는 폴더");
+
+        // 전체 50% 가운데 목록에 있는 것은 27% → 나머지 23% 는 금방 끝난 명령 등
+        expect(Math.abs(ProcessUsage.unlistedPercent(before, after, usages) - 23) < 0.001, "목록 밖 사용량");
+        expect(ProcessUsage.unlistedPercent(after, after, usages) == -1, "목록 밖을 계산할 수 없음");
+
+        // 켜지는 중에 이름이 바뀌는 프로세스: 같은 pid·시작 시각이어도 새 이름을 따라간다
+        write(new File(proc, "20/stat"), stat(20, "sh", 1, 0, 9500, 10));
+        write(new File(proc, "20/cmdline"), "sh\0/data/nemesis/apps/x/apd.sh\0");
+        same("sh x/apd.sh", reader.read().entries.get(20).name);
+        write(new File(proc, "20/cmdline"), "<pre-initialized>\0");
+        same("<pre-initialized>", reader.read().entries.get(20).name);
+        write(new File(proc, "20/cmdline"), "real_daemon\0");
+        same("real_daemon", reader.read().entries.get(20).name);
+        write(new File(proc, "20/cmdline"), "ignored\0");
+        same("real_daemon", reader.read().entries.get(20).name);
+        write(new File(proc, "20/stat"), stat(20, "sh", 1, 0, 9900, 10));
+        same("ignored", reader.read().entries.get(20).name);
 
         // 온도
         same("45°C", DeviceStats.temperatureText(DeviceStats.celsius("45")));

@@ -17,6 +17,8 @@ import java.util.Map;
  */
 final class ProcessUsage {
     static final long TICKS_PER_SECOND = 100, PAGE_KB = 4;
+    /** 켜지는 중에는 같은 pid 의 이름이 바뀐다(zygote → 앱, sh → exec 한 데몬). 이만큼 확인한 뒤부터 다시 읽지 않는다. */
+    private static final int NAME_CHECKS = 3;
 
     /** 한 시점의 프로세스 하나 */
     static final class Entry {
@@ -24,6 +26,7 @@ final class ProcessUsage {
         final String name;
         final boolean kernelThread;
         final long cpuTicks, startTicks, memoryKb;
+        private int nameChecks;
         Entry(int pid, String name, boolean kernelThread, long cpuTicks, long startTicks, long memoryKb) {
             this.pid = pid; this.name = name; this.kernelThread = kernelThread;
             this.cpuTicks = cpuTicks; this.startTicks = startTicks; this.memoryKb = memoryKb;
@@ -47,7 +50,7 @@ final class ProcessUsage {
     }
 
     private final File procRoot;
-    /** 이름은 잘 바뀌지 않으므로 pid 와 시작 시각이 같으면 다시 읽지 않는다. */
+    /** 지난번에 읽은 프로세스. pid 와 시작 시각이 같으면 같은 프로세스다. */
     private final Map<Integer, Entry> known = new HashMap<>();
     private final byte[] buffer = new byte[1024];
 
@@ -73,13 +76,18 @@ final class ProcessUsage {
         Entry parsed = parseStat(readText(new File(folder, "stat")));
         if (parsed == null) return null;                      // 읽는 사이에 끝난 프로세스
         Entry before = known.get(parsed.pid);
-        // 앱 프로세스는 처음에 zygote 이름이었다가 바뀌므로 그때만 다시 읽는다
-        boolean nameKnown = before != null && before.startTicks == parsed.startTicks && !before.name.startsWith("zygote");
-        if (nameKnown) return new Entry(parsed.pid, before.name, before.kernelThread, parsed.cpuTicks, parsed.startTicks, parsed.memoryKb);
+        int nameChecks = before != null && before.startTicks == parsed.startTicks ? before.nameChecks : 0;
+        if (nameChecks >= NAME_CHECKS) {
+            Entry same = new Entry(parsed.pid, before.name, before.kernelThread, parsed.cpuTicks, parsed.startTicks, parsed.memoryKb);
+            same.nameChecks = nameChecks;
+            return same;
+        }
         String commandLine = readText(new File(folder, "cmdline"));
         boolean kernelThread = commandLine.replace('\0', ' ').trim().isEmpty();
         String name = kernelThread ? "[" + parsed.name + "]" : readableName(commandLine);
-        return new Entry(parsed.pid, name, kernelThread, parsed.cpuTicks, parsed.startTicks, parsed.memoryKb);
+        Entry entry = new Entry(parsed.pid, name, kernelThread, parsed.cpuTicks, parsed.startTicks, parsed.memoryKb);
+        entry.nameChecks = nameChecks + 1;
+        return entry;
     }
 
     private String readText(File file) {
@@ -118,7 +126,7 @@ final class ProcessUsage {
         }
         boolean runsScript = "sh".equals(program) || "mksh".equals(program) || "busybox".equals(program);
         if (runsScript) {
-            for (int i = 1; i < words.length; i++) if (words[i].contains("/")) return program + " " + shortPath(words[i]);
+            for (int i = 1; i < words.length; i++) if (words[i].matches("/[\\w./-]+")) return program + " " + shortPath(words[i]);
         }
         return program.isEmpty() ? commandLine.trim() : program;
     }
@@ -162,6 +170,17 @@ final class ProcessUsage {
             @Override public int compare(Usage left, Usage right) { return Double.compare(right.percent, left.percent); }
         });
         return usages;
+    }
+
+    /**
+     * 전체 사용률에서 목록의 합을 뺀 값. 두 시점 사이에 켜졌다 끝난 명령(root 상태 확인 등)과 인터럽트는
+     * 어느 프로세스에도 잡히지 않으므로 여기에 나타난다. 계산할 수 없으면 -1
+     */
+    static double unlistedPercent(Snapshot before, Snapshot after, List<Usage> usages) {
+        double unlisted = PerformanceStats.cpuPercent(before == null ? new PerformanceStats.Cpu(0, 0) : before.cpu, after.cpu);
+        if (unlisted < 0) return -1;
+        for (Usage usage : usages) unlisted -= usage.percent;
+        return Math.max(0, unlisted);
     }
 
     /** "이름 12.3%(45MB), …" 형식. 0.1% 가 안 되는 것은 뺀다. */

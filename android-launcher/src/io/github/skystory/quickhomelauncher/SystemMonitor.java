@@ -68,9 +68,13 @@ final class SystemMonitor {
 
     /** 한 번 잴 때마다 만드는 결과 */
     private static final class Sample {
-        final String system;
+        final String system, unlisted;
         final List<ProcessUsage.Usage> usages;
-        Sample(String system, List<ProcessUsage.Usage> usages) { this.system = system; this.usages = usages; }
+        Sample(ProcessUsage.Snapshot before, ProcessUsage.Snapshot after) {
+            system = systemText(before, after);
+            usages = ProcessUsage.compare(before, after);
+            unlisted = "목록 밖 " + PerformanceStats.percent(ProcessUsage.unlistedPercent(before, after, usages));
+        }
     }
 
     private void updateSampling() {
@@ -82,7 +86,7 @@ final class SystemMonitor {
             return;
         }
         if (sampler != null) return;
-        if (overlay) face.systemInfo("시스템 정보 확인 중");
+        if (overlay && !listOpen) face.systemInfo("시스템 정보 확인 중");
         final int token = ++generation;
         sampler = new Thread("quick-home-system-info") {
             @Override public void run() {
@@ -93,7 +97,7 @@ final class SystemMonitor {
                 while (!isInterrupted()) {
                     try { Thread.sleep(waitMs); } catch (InterruptedException stopped) { return; }
                     ProcessUsage.Snapshot latest = reader.read();
-                    publish(token, new Sample(systemText(previous, latest), ProcessUsage.compare(previous, latest)));
+                    publish(token, new Sample(previous, latest));
                     previous = latest;
                     waitMs = listOpen ? LIST_PERIOD_MS : OVERLAY_PERIOD_MS;
                 }
@@ -225,7 +229,7 @@ final class SystemMonitor {
     private void showRows(Sample sample) {
         latestSample = sample;
         String clock = DeviceStats.clockText();
-        listSummary.setText(sample.system + (clock.isEmpty() ? "" : "   " + clock) + "   부하 " + DeviceStats.load());
+        listSummary.setText(sample.system + (clock.isEmpty() ? "" : "   " + clock) + "   부하 " + DeviceStats.load() + "   " + sample.unlisted);
         for (int i = 0; i < LIST_ROWS; i++) {
             boolean filled = i < sample.usages.size();
             ProcessUsage.Usage usage = filled ? sample.usages.get(i) : null;
@@ -242,7 +246,7 @@ final class SystemMonitor {
     private void writeLog() {
         if (latestSample == null) return;
         EventLog.write("시스템", latestSample.system.replaceAll(" +", " ") + " " + DeviceStats.clockText() + " 부하 " + DeviceStats.load()
-                + " | " + ProcessUsage.summary(latestSample.usages, 15));
+                + " | " + ProcessUsage.summary(latestSample.usages, 15) + " | " + latestSample.unlisted);
         Toast.makeText(activity, "로그에 남겼습니다. '로그 USB 저장'으로 꺼낼 수 있습니다.", Toast.LENGTH_SHORT).show();
     }
 

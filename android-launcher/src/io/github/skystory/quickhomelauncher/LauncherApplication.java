@@ -11,7 +11,13 @@ public final class LauncherApplication extends Application {
         super.onCreate();
         EventLog.start(this);
         EventLog.write("앱", "시작: " + version(this) + ", 펌웨어 " + firmware());
-        EventLog.write("설정", settings(this));
+        // 배경 목록(약 120KB)을 읽으므로 화면 스레드를 막지 않게 기록 스레드에서 한다
+        EventLog.afterWrites(new Runnable() {
+            @Override public void run() {
+                try { EventLog.write("설정", settings(LauncherApplication.this)); }
+                catch (RuntimeException unreadable) { EventLog.error("설정을 읽지 못함", unreadable); }
+            }
+        });
         BootReport.start(this);
     }
 
