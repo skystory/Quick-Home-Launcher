@@ -2,12 +2,56 @@
 from pathlib import Path
 import json
 import os
+import sys
 import shutil
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+from package_release import vehicle_images  # noqa: E402
+
 SHELL = os.environ.get('TEST_SHELL') or shutil.which('sh') or 'C:/Program Files/Git/bin/sh.exe'
+
+
+def check_image_trim(run, prepare, root):
+    """내 차 모델과 전에 쓰던 차종의 이미지만 남고, 차종을 모르면 모두 남는다."""
+    table = vehicle_images()
+    trims = [trim for line in table.splitlines() for trim in line.split('|')[1].split()]
+    assert len(trims) == 145
+
+    def names(trim):
+        return {f'cars/{trim}_{light}.webp' for light in 'abc'} | {f'wallpapers/{trim}_thumb.webp'}
+
+    shared = {'wallpapers/moonlit_ridge.webp', 'wallpapers/hyundai_logo_thumb.webp', 'wallpapers/auto_thumb.webp', 'scenes/winter_night_1.webp'}
+
+    def trim_with(vehicle, complete=True):
+        box = root / 'trim'
+        shutil.rmtree(box, ignore_errors=True)
+        for folder in ('cars', 'wallpapers', 'scenes'):
+            (box / folder).mkdir(parents=True)
+        for name in shared.union(*map(names, trims)):
+            (box / name).touch()
+        if complete:
+            (box / 'NEMESIS.data').touch()
+        (box / 'vehicle-images.txt').write_text(table)
+        (box / 'vehicle').write_text(vehicle)
+        run(prepare, box)
+        assert (box / 'vehicle').read_text() == vehicle
+        return {path.relative_to(box).as_posix() for folder in ('cars', 'wallpapers', 'scenes') for path in (box / folder).iterdir()}
+
+    everything = shared.union(*map(names, trims))
+    dn8 = shared.union(*(names(trim) for trim in ('sonata_dn8_gas_modern', 'sonata_dn8_gas_premium', 'sonata_dn8_gas_inspiration',
+                                                  'sonata_dn8_nline', 'sonata_dn8_dnh')))
+    assert trim_with('sonata_dn8|sonata_dn8_dnh_a\n') == dn8
+    assert trim_with('sonata_dn8|sonata_dn8_dnh_a\nsonata_dn8_dnh-auto\n') == dn8
+    assert trim_with('sonata_dn8|sonata_dn8_dnh_a\nforest-glass\n') == dn8
+    assert trim_with('sonata_dn8|sonata_dn8_dnh_a\nk3_bdpe_gt_b\n') == dn8 | names('k3_bdpe_gt')
+    assert trim_with('sonata_dn8|sonata_dn8_dnh_a\nk3_bdpe_gt-auto\n') == dn8 | names('k3_bdpe_gt')
+    assert trim_with('k5_dl3|dl3_2023_hev_a\n') == shared.union(*(names('dl3_2023_' + trim) for trim in ('hev', 'gas', 'turbo')))
+    assert trim_with('|\n') == everything
+    assert trim_with('unknown_model|x_a\n') == everything
+    assert trim_with('sonata_dn8|sonata_dn8_dnh_a\n', complete=False) == everything
 
 
 def main():
@@ -39,7 +83,7 @@ def main():
         def reads():
             return len(calls.read_text().splitlines())
         run(prepare, stage)
-        assert reads() == 1 and (stage / 'vehicle').read_text().strip() == 'k5_dl3|dl3_2023_hev_a'
+        assert reads() == 1 and (stage / 'vehicle').read_text().strip() == 'k5_dl3|dl3_2023_hev-auto'
         run(prepare, stage)
         assert reads() == 1
         installed = root / 'old'
@@ -53,7 +97,7 @@ def main():
         run(preserve, installed)
         run(prepare, stage)
         assert reads() == 1 and (stage / 'vehicle').read_text().splitlines() == [
-            'k5_dl3|dl3_2023_hev_a', 'forest-glass']
+            'k5_dl3|dl3_2023_hev-auto', 'forest-glass']
         (stage / 'vehicle').unlink()
         run(prepare, stage)
         assert reads() == 1 and (stage / 'vehicle').read_text().strip() == '|'
@@ -65,7 +109,7 @@ def main():
         run(prepare, stage)
         assert reads() == 2
         (stage / 'vehicle').unlink()
-        official = json.loads((ROOT / 'docs/vehicle-catalog/official-kr-gen5w.json').read_text(encoding='utf-8'))
+        official = json.loads((ROOT / 'docs/official-kr-gen5w.json').read_text(encoding='utf-8'))
         defaults = dict(line.split('|', 1) for line in (stage / 'vehicle-map.txt').read_text().splitlines())
         for row in official:
             env['TEST_PRODUCT'] = row['software']
@@ -75,13 +119,14 @@ def main():
         assert reads() == 2 + len(official)
         env['TEST_PRODUCT'] = 'DN823HEV.KOR.S5W_M.V040.001.261103'
         run(prepare, stage)
-        assert (stage / 'vehicle').read_text() == 'sonata_dn8|sonata_dn8_dnh_a\n'
+        assert (stage / 'vehicle').read_text() == 'sonata_dn8|sonata_dn8_dnh-auto\n'
         (stage / 'vehicle').unlink()
         probe.write_bytes(b'#!/bin/sh\nprintf "read\\n" >> "$TEST_ROOT/calls"\nexit 1\n')
         run(prepare, stage)
         run(prepare, stage)
         assert reads() == 4 + len(official) and (stage / 'vehicle').read_text().strip() == '|'
-        print(f'PASS: {len(official)} official firmware rows, first install, retry, upgrade, legacy update and property failure')
+        check_image_trim(run, prepare, root)
+        print(f'PASS: {len(official)} official firmware rows, first install, retry, upgrade, legacy update and property failure, image trim')
 
 
 if __name__ == '__main__':

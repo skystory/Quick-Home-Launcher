@@ -50,7 +50,7 @@ def main():
             raise ValueError('Empty official vehicle table: ' + url)
         for vehicle, software, device in parser.rows:
             rows.append(dict(brand=brand, vehicle=vehicle, software=software, device=device, source=url))
-    dest = ROOT / 'docs/vehicle-catalog/official-kr-gen5w.json'
+    dest = ROOT / 'docs/official-kr-gen5w.json'
     dest.write_bytes((json.dumps(rows, ensure_ascii=False, indent=2) + '\n').encode())
     print('Gen5W firmware rows:', len(rows))
 

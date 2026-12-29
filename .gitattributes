@@ -1,5 +1,9 @@
-android-launcher/assets/**/*.txt text eol=lf
-android-launcher/assets/*.txt text eol=lf
+app/assets/*.txt text eol=lf
 package/bin/*.sh text eol=lf
-android-launcher/res/raw/*.json text eol=lf
+app/res/raw/*.json text eol=lf
 package/scripts/*.sh text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.sh text eol=lf
+package/NEMESIS.data text eol=lf
+*.keystore binary

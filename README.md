@@ -2,7 +2,7 @@
 
 Gen5W 헤드유닛(Android 4.4)용 가로 홈 런처입니다. **단풍(danpung)**과 **단풍전용와이파이드라이버(Danpung-Only-WiFidriver)**의 동글·핫스팟·Android Auto 연결 상태를 홈 화면에 표시합니다.
 
-현재 버전: **1.3.0** (versionCode 130). 1.1.1을 DN8 하이브리드(DN823HEV) 실차에 설치해 동글 인식, Android Auto 연결 표시, 로그 USB 저장을 확인했습니다. 시동을 껐다 켠 뒤의 동작과 1.2.0에서 추가한 시스템 정보는 실차 확인 전입니다.
+현재 버전: **1.5.1** (versionCode 151). 1.3.0을 DN8 하이브리드(DN823HEV) 실차에 설치해 동글 인식, Android Auto 연결 표시, 로그 USB 저장을 확인했습니다. 시동을 껐다 켠 뒤의 동작과 시스템 정보 기록도 확인했습니다. 1.3.1부터 바뀐 부분은 실차 확인 전입니다.
 
 ## 필요한 것
 
@@ -18,7 +18,7 @@ Gen5W 헤드유닛(Android 4.4)용 가로 홈 런처입니다. **단풍(danpung)
 
 NEMESIS 패키지 ID는 `Quick-Home-Launcher`, Android 앱 ID는 `io.github.skystory.quickhomelauncher`입니다(Android 앱 ID에는 하이픈을 쓸 수 없음). 패키지 ID가 앱 ID와 같던 1.0.1 이하를 설치했다면 **새 버전을 설치하기 전에** NEMESIS에서 제거합니다.
 
-1. `Quick-Home-Launcher-1.3.0-usb.zip`을 FAT32 USB 최상위에 풀고, 정차 상태에서 NEMESIS로 설치합니다.
+1. `Quick-Home-Launcher-1.5.1-usb.zip`을 FAT32 USB 최상위에 풀고, 정차 상태에서 NEMESIS로 설치합니다.
 2. 홈 버튼을 누르고 Quick-Home-Launcher를 고른 뒤 **항상**을 누릅니다.
 
 ## AP 아이콘
@@ -50,7 +50,7 @@ NEMESIS 패키지 ID는 `Quick-Home-Launcher`, Android 앱 ID는 `io.github.skys
 
 ## 시스템 정보
 
-홈 화면 오른쪽 아래에 CPU·RAM 사용률과 온도(센서를 읽을 수 있는 차만), CPU를 많이 쓰는 프로세스 3개를 5초마다 표시합니다. CPU는 모든 코어를 합쳐 100%입니다.
+홈 화면 오른쪽 아래에 CPU·RAM 사용률, 남은 RAM, Wi-Fi(`wlan0`) 속도, 온도(센서를 읽을 수 있는 차만, DN8 하이브리드는 없음), CPU를 많이 쓰는 프로세스 3개를 5초마다 표시합니다. CPU는 모든 코어를 합쳐 100%입니다.
 
 누르면(또는 프로필 이름을 길게 누르면) 프로세스 목록이 열립니다. 여기서 화면 표시를 끄거나 지금 상태를 로그에 남길 수 있습니다. 읽기만 하며 다른 프로세스를 멈추지 않습니다. **목록 밖**은 전체 사용률에서 목록의 합을 뺀 값으로, 재는 사이에 켜졌다 끝난 명령(런처의 동글 상태 확인 포함)과 인터럽트입니다.
 
@@ -80,16 +80,33 @@ NEMESIS 패키지 ID는 `Quick-Home-Launcher`, Android 앱 ID는 `io.github.skys
 ## 그 밖의 기능
 
 - 시계(12·24시간제), 날씨, 현재 곡, 프로필 이름
-- 배경: 차량별 435장(AI로 생성한 이미지라 세부는 실물과 다를 수 있음)과 기본 4장. 새로 설치하면 차종에 맞는 배경을 자동으로 고릅니다.
-- 시동 안전 안내 자동으로 닫기(기본 꺼짐). 단풍의 **시동 안내 자동 확인**이 켜져 있으면 요청을 보내지 않습니다.
+- 배경은 **시계를 길게 눌러 → 배경화면 변경**에서 고릅니다. 새로 설치하면 내 차의 자동 배경으로 시작합니다.
+  - 차량: 트림을 고르면 계절(3~5월 봄, 6~8월 여름, 9~11월 가을, 12~2월 겨울)과 시간대(6시 아침, 11시 점심, 17시 저녁, 20시 밤)마다 풍경 4장, 모두 64장 가운데 하나를 무작위로 골라 내 차를 얹습니다. 런처가 새로 시작될 때, 시간대가 바뀔 때, 3시간 넘게 지나 홈을 다시 열 때 새로 고르고 바로 전 풍경은 피합니다. 메뉴에서 같은 트림을 다시 적용하면 바로 다른 풍경이 나옵니다. 고를 때만 한 장으로 합치므로 평소에는 CPU를 쓰지 않습니다. 부팅 직후 시계가 맞기 전에는 마지막 풍경을 보여 줍니다.
+  - 기본: 고정 이미지 4장과 차 없이 풍경만 나오는 **자동 풍경**. 차 이미지는 AI로 생성한 것이라 세부는 실물과 다를 수 있습니다.
+  - 설치할 때 차종을 확인하면 **같은 모델의 이미지만 남기고 다른 차종은 지웁니다.** 차종을 모르면 모두 남습니다. 전에 다른 차종 배경을 쓰고 있었으면 그 차종도 남깁니다. 다른 차종 배경이 필요하면 다시 설치하세요.
+  - 이미지는 앱이 아니라 패키지 폴더(`wallpapers/`·`scenes/`·`cars/`)에 있어, NEMESIS 1.17.4 이상에서는 `/data` 대신 `oem_data`를 씁니다. 풍경 사진의 출처와 라이선스는 [PHOTO-CREDITS](docs/PHOTO-CREDITS.md)에 있습니다.
+- 시동 안전 안내 자동으로 닫기(기본 꺼짐). 안내가 뜨는 즉시 닫고 실제로 닫혔는지 확인합니다. 이미 닫혀 있으면 아무것도 보내지 않으므로 단풍의 **시동 안내 자동 확인**과 함께 켜도 됩니다.
+- 폰 영역: 연결된 방식의 화면을 엽니다. 연결 전이면 순정 폰 연결 설정을 엽니다.
 - 기본 홈 다시 선택, 시스템 정보와 프로세스 목록(오른쪽 아래)
+
+## 폴더
+
+| 폴더 | 내용 |
+| --- | --- |
+| `app/` | 안드로이드 앱: 소스(`src/`), 그림(`res/`), 목록·글꼴(`assets/`), 풍경·차 이미지 묶음, 서명 키 |
+| `package/` | NEMESIS 패키지: 정보, 설치 훅(`scripts/`), 차에서 실행하는 스크립트(`bin/`) |
+| `design/` | 홈 화면 설계용 웹 페이지와 그 그림 |
+| `tools/` | 빌드·패키지 만들기·목록 점검 |
+| `tests/` | 자동 검사. 앱 판정 검사는 `java/` |
+| `docs/` | 연동 기록, 사진 출처, 공식 차종 목록 |
+| `dist/` | 만들어진 설치 파일(git에 올라가지 않음) |
 
 ## 빌드
 
 ```sh
 export PLATFORM_JAR=/path/to/android.jar      # API 19 이상
 export D8_JAR=/path/to/build-tools/lib/d8.jar
-bash android-launcher/build.sh
+bash tools/build.sh
 ```
 
 빌드가 끝나면 설치 파일 두 개가 `dist/`에 생깁니다. 같은 버전을 다시 빌드하면 덮어쓰고, 다른 버전의 파일은 그대로 둡니다.
@@ -97,12 +114,21 @@ bash android-launcher/build.sh
 - `Quick-Home-Launcher-<버전>-usb.zip`: USB 설치용. 압축을 풀어 USB 최상위에 넣습니다.
 - `Quick-Home-Launcher-<버전>-nemesis.zip`: NEMESIS 패키지 그대로
 
-서명 키는 `android-launcher/release.keystore`입니다. **git에 올라가지 않으니 따로 보관하세요.** 키를 잃으면 설치된 앱을 그대로 업데이트할 수 없습니다.
+서명 키는 `app/release.keystore`입니다. **git에 올라가지 않으니 따로 보관하세요.** 키를 잃으면 설치된 앱을 그대로 업데이트할 수 없습니다.
 
-버전을 올릴 때는 `android-launcher/AndroidManifest.xml`과 `package/NEMESIS.data`를 함께 고칩니다.
+버전을 올릴 때는 `app/AndroidManifest.xml`과 `package/NEMESIS.data`를 함께 고칩니다.
+
+### GitHub에 올리기 (Windows)
+
+- `deploy.bat`: 바뀐 파일을 커밋하고 푸시합니다.
+- `deploy.bat -Message "로그 수정"`: 커밋 메시지를 직접 정합니다.
+- `deploy.bat -Release`: 푸시한 뒤 릴리스를 만들고 `dist`의 ZIP 두 개를 올립니다. GitHub CLI(`gh`)가 필요합니다.
+- `deploy.bat -NoPush`: 커밋까지만 합니다.
+
+빌드는 하지 않으니 먼저 빌드하세요. 서명 키, APK, ZIP, 차량 로그가 섞이면 올리지 않고 멈춥니다. git 기록은 `C:\git-data`에 있으니 지우지 마세요.
 
 ## 제3자 라이선스
 
-- 일부 코드: MIT — `android-launcher/assets/THIRD-PARTY-MIT.txt`
-- Pretendard, Barlow 글꼴: OFL — `android-launcher/assets/*-OFL.txt`
-- NEMESIS Manager 아이콘(웹 미리보기): AGPL-3.0 — `assets/NEMESIS-LICENSE.txt`
+- 일부 코드: MIT — `app/assets/THIRD-PARTY-MIT.txt`
+- Pretendard, Barlow 글꼴: OFL — `app/assets/*-OFL.txt`
+- NEMESIS Manager 아이콘(웹 미리보기): AGPL-3.0 — `design/NEMESIS-LICENSE.txt`

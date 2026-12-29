@@ -1,0 +1,1271 @@
+{
+  "showBrands": true,
+  "defaults": {
+    "id": "defaults",
+    "title": "기본 배경화면",
+    "children": [
+      {
+        "id": "horizon",
+        "title": "블루 호라이즌",
+        "image": "horizon"
+      },
+      {
+        "id": "bronze-silk",
+        "title": "브론즈 실크",
+        "image": "bronze-silk"
+      },
+      {
+        "id": "moonlit-ridge",
+        "title": "달빛 산맥",
+        "image": "moonlit-ridge"
+      },
+      {
+        "id": "forest-glass",
+        "title": "포레스트 글라스",
+        "image": "forest-glass"
+      },
+      {
+        "id": "scenery-auto",
+        "title": "자동 풍경 (차 없이)",
+        "image": "auto",
+        "car": ""
+      }
+    ]
+  },
+  "brands": [
+    {
+      "id": "hyundai",
+      "title": "현대",
+      "image": "hyundai_logo",
+      "children": [
+        {
+          "id": "avante_cn7n",
+          "title": "Avante N · CN7",
+          "image": "avante_cn7n_n",
+          "children": [
+            {
+              "id": "avante_cn7n_n-auto",
+              "title": "2.0T N",
+              "image": "avante_cn7n_n",
+              "car": "avante_cn7n_n"
+            }
+          ]
+        },
+        {
+          "id": "avante_cn7npe",
+          "title": "Avante N · CN7 더 뉴",
+          "image": "avante_cn7npe_n",
+          "children": [
+            {
+              "id": "avante_cn7npe_n-auto",
+              "title": "2.0T N",
+              "image": "avante_cn7npe_n",
+              "car": "avante_cn7npe_n"
+            },
+            {
+              "id": "avante_cn7npe_monochrome-auto",
+              "title": "2.0T N 모노크롬",
+              "image": "avante_cn7npe_monochrome",
+              "car": "avante_cn7npe_monochrome"
+            }
+          ]
+        },
+        {
+          "id": "avante_cn7",
+          "title": "Avante · CN7",
+          "image": "avante_cn7_gas_inspiration",
+          "children": [
+            {
+              "id": "avante_cn7_gas_modern-auto",
+              "title": "1.6 모던",
+              "image": "avante_cn7_gas_modern",
+              "car": "avante_cn7_gas_modern"
+            },
+            {
+              "id": "avante_cn7_gas_inspiration-auto",
+              "title": "1.6 인스퍼레이션",
+              "image": "avante_cn7_gas_inspiration",
+              "car": "avante_cn7_gas_inspiration"
+            },
+            {
+              "id": "avante_cn7_turbo_nline-auto",
+              "title": "1.6T N Line 인스퍼레이션",
+              "image": "avante_cn7_turbo_nline",
+              "car": "avante_cn7_turbo_nline"
+            },
+            {
+              "id": "avante_cn7_cnh-auto",
+              "title": "1.6 HEV 인스퍼레이션",
+              "image": "avante_cn7_cnh",
+              "car": "avante_cn7_cnh"
+            }
+          ]
+        },
+        {
+          "id": "avante_cn7pe",
+          "title": "Avante · CN7 더 뉴",
+          "image": "avante_cn7pe_inspiration",
+          "children": [
+            {
+              "id": "avante_cn7pe_smart-auto",
+              "title": "1.6 스마트",
+              "image": "avante_cn7pe_smart",
+              "car": "avante_cn7pe_smart"
+            },
+            {
+              "id": "avante_cn7pe_inspiration-auto",
+              "title": "1.6 인스퍼레이션",
+              "image": "avante_cn7pe_inspiration",
+              "car": "avante_cn7pe_inspiration"
+            },
+            {
+              "id": "avante_cn7pe_hev-auto",
+              "title": "1.6 HEV",
+              "image": "avante_cn7pe_hev",
+              "car": "avante_cn7pe_hev"
+            },
+            {
+              "id": "avante_cn7pe_nline-auto",
+              "title": "N Line",
+              "image": "avante_cn7pe_nline",
+              "car": "avante_cn7pe_nline"
+            }
+          ]
+        },
+        {
+          "id": "casper_ax1evkev",
+          "title": "Casper Electric Lounge · AX1",
+          "image": "casper_ax1evkev_lounge",
+          "children": [
+            {
+              "id": "casper_ax1evkev_lounge-auto",
+              "title": "EV 라운지",
+              "image": "casper_ax1evkev_lounge",
+              "car": "casper_ax1evkev_lounge"
+            }
+          ]
+        },
+        {
+          "id": "casper_ax1ev",
+          "title": "Casper Electric · AX1",
+          "image": "casper_ax1ev_inspiration",
+          "children": [
+            {
+              "id": "casper_ax1ev_premium-auto",
+              "title": "EV 프리미엄",
+              "image": "casper_ax1ev_premium",
+              "car": "casper_ax1ev_premium"
+            },
+            {
+              "id": "casper_ax1ev_inspiration-auto",
+              "title": "EV 인스퍼레이션",
+              "image": "casper_ax1ev_inspiration",
+              "car": "casper_ax1ev_inspiration"
+            },
+            {
+              "id": "casper_ax1ev_cross-auto",
+              "title": "EV 크로스",
+              "image": "casper_ax1ev_cross",
+              "car": "casper_ax1ev_cross"
+            }
+          ]
+        },
+        {
+          "id": "casper_ax1",
+          "title": "Casper · AX1",
+          "image": "casper_ax1_inspiration",
+          "children": [
+            {
+              "id": "casper_ax1_essential-auto",
+              "title": "1.0 디 에센셜 라이트",
+              "image": "casper_ax1_essential",
+              "car": "casper_ax1_essential"
+            },
+            {
+              "id": "casper_ax1_inspiration-auto",
+              "title": "1.0 인스퍼레이션",
+              "image": "casper_ax1_inspiration",
+              "car": "casper_ax1_inspiration"
+            }
+          ]
+        },
+        {
+          "id": "casper_ax1pe",
+          "title": "Casper · AX1 더 뉴",
+          "image": "casper_ax1pe_inspiration",
+          "children": [
+            {
+              "id": "casper_ax1pe_smart-auto",
+              "title": "1.0 스마트",
+              "image": "casper_ax1pe_smart",
+              "car": "casper_ax1pe_smart"
+            },
+            {
+              "id": "casper_ax1pe_essential-auto",
+              "title": "1.0 디 에센셜",
+              "image": "casper_ax1pe_essential",
+              "car": "casper_ax1pe_essential"
+            },
+            {
+              "id": "casper_ax1pe_inspiration-auto",
+              "title": "인스퍼레이션 · 액티브 외관",
+              "image": "casper_ax1pe_inspiration",
+              "car": "casper_ax1pe_inspiration"
+            }
+          ]
+        },
+        {
+          "id": "grandeur_igpe",
+          "title": "Grandeur · IG 더 뉴",
+          "image": "grandeur_igpe_calligraphy",
+          "children": [
+            {
+              "id": "grandeur_igpe_premium-auto",
+              "title": "가솔린 프리미엄",
+              "image": "grandeur_igpe_premium",
+              "car": "grandeur_igpe_premium"
+            },
+            {
+              "id": "grandeur_igpe_leblanc-auto",
+              "title": "가솔린 르블랑",
+              "image": "grandeur_igpe_leblanc",
+              "car": "grandeur_igpe_leblanc"
+            },
+            {
+              "id": "grandeur_igpe_exclusive-auto",
+              "title": "가솔린 익스클루시브",
+              "image": "grandeur_igpe_exclusive",
+              "car": "grandeur_igpe_exclusive"
+            },
+            {
+              "id": "grandeur_igpe_calligraphy-auto",
+              "title": "가솔린 캘리그래피",
+              "image": "grandeur_igpe_calligraphy",
+              "car": "grandeur_igpe_calligraphy"
+            },
+            {
+              "id": "grandeur_igpe_hev-auto",
+              "title": "2.4 HEV 캘리그래피",
+              "image": "grandeur_igpe_hev",
+              "car": "grandeur_igpe_hev"
+            }
+          ]
+        },
+        {
+          "id": "ioniq5_ne",
+          "title": "IONIQ 5 · NE",
+          "image": "ioniq5_ne_prestige",
+          "children": [
+            {
+              "id": "ioniq5_ne_exclusive-auto",
+              "title": "EV 익스클루시브",
+              "image": "ioniq5_ne_exclusive",
+              "car": "ioniq5_ne_exclusive"
+            },
+            {
+              "id": "ioniq5_ne_prestige-auto",
+              "title": "EV 프레스티지",
+              "image": "ioniq5_ne_prestige",
+              "car": "ioniq5_ne_prestige"
+            }
+          ]
+        },
+        {
+          "id": "ioniq6_ce",
+          "title": "IONIQ 6 · CE",
+          "image": "ioniq6_ce_prestige",
+          "children": [
+            {
+              "id": "ioniq6_ce_exclusive-auto",
+              "title": "EV 익스클루시브",
+              "image": "ioniq6_ce_exclusive",
+              "car": "ioniq6_ce_exclusive"
+            },
+            {
+              "id": "ioniq6_ce_exclusive_plus-auto",
+              "title": "EV 익스클루시브 플러스",
+              "image": "ioniq6_ce_exclusive_plus",
+              "car": "ioniq6_ce_exclusive_plus"
+            },
+            {
+              "id": "ioniq6_ce_prestige-auto",
+              "title": "EV 프레스티지",
+              "image": "ioniq6_ce_prestige",
+              "car": "ioniq6_ce_prestige"
+            },
+            {
+              "id": "ioniq6_ce_black-auto",
+              "title": "EV 프레스티지 블랙 에디션",
+              "image": "ioniq6_ce_black",
+              "car": "ioniq6_ce_black"
+            }
+          ]
+        },
+        {
+          "id": "ioniq_ae",
+          "title": "IONIQ · AE 더 뉴",
+          "image": "ioniq_ae_hevq",
+          "children": [
+            {
+              "id": "ioniq_ae_hevi-auto",
+              "title": "1.6 HEV I",
+              "image": "ioniq_ae_hevi",
+              "car": "ioniq_ae_hevi"
+            },
+            {
+              "id": "ioniq_ae_hevn-auto",
+              "title": "1.6 HEV N",
+              "image": "ioniq_ae_hevn",
+              "car": "ioniq_ae_hevn"
+            },
+            {
+              "id": "ioniq_ae_hevq-auto",
+              "title": "1.6 HEV Q",
+              "image": "ioniq_ae_hevq",
+              "car": "ioniq_ae_hevq"
+            },
+            {
+              "id": "ioniq_ae_evq-auto",
+              "title": "EV Q",
+              "image": "ioniq_ae_evq",
+              "car": "ioniq_ae_evq"
+            },
+            {
+              "id": "ioniq_ae_aepn-auto",
+              "title": "1.6 PHEV N",
+              "image": "ioniq_ae_aepn",
+              "car": "ioniq_ae_aepn"
+            },
+            {
+              "id": "ioniq_ae_aepq-auto",
+              "title": "1.6 PHEV Q",
+              "image": "ioniq_ae_aepq",
+              "car": "ioniq_ae_aepq"
+            }
+          ]
+        },
+        {
+          "id": "kona_os_n",
+          "title": "Kona N · OS",
+          "image": "kona_os_n_1",
+          "children": [
+            {
+              "id": "kona_os_n_0-auto",
+              "title": "2.0T N · 19인치",
+              "image": "kona_os_n_0",
+              "car": "kona_os_n_0"
+            },
+            {
+              "id": "kona_os_n_1-auto",
+              "title": "2.0T N · 19인치 단조",
+              "image": "kona_os_n_1",
+              "car": "kona_os_n_1"
+            }
+          ]
+        },
+        {
+          "id": "kona_os",
+          "title": "Kona · OS",
+          "image": "kona_os_hybrid",
+          "children": [
+            {
+              "id": "kona_os_hybrid-auto",
+              "title": "1.6 HEV",
+              "image": "kona_os_hybrid",
+              "car": "kona_os_hybrid"
+            },
+            {
+              "id": "kona_os_electric-auto",
+              "title": "EV",
+              "image": "kona_os_electric",
+              "car": "kona_os_electric"
+            }
+          ]
+        },
+        {
+          "id": "kona_ospe",
+          "title": "Kona · OS 더 뉴",
+          "image": "kona_ospe_inspiration",
+          "children": [
+            {
+              "id": "kona_ospe_modern-auto",
+              "title": "가솔린 모던",
+              "image": "kona_ospe_modern",
+              "car": "kona_ospe_modern"
+            },
+            {
+              "id": "kona_ospe_inspiration-auto",
+              "title": "가솔린 인스퍼레이션",
+              "image": "kona_ospe_inspiration",
+              "car": "kona_ospe_inspiration"
+            },
+            {
+              "id": "kona_ospe_nline-auto",
+              "title": "1.6T N Line 인스퍼레이션",
+              "image": "kona_ospe_nline",
+              "car": "kona_ospe_nline"
+            },
+            {
+              "id": "kona_ospe_hybrid-auto",
+              "title": "1.6 HEV 인스퍼레이션",
+              "image": "kona_ospe_hybrid",
+              "car": "kona_ospe_hybrid"
+            }
+          ]
+        },
+        {
+          "id": "palisade_lx2pe",
+          "title": "Palisade · LX2 더 뉴",
+          "image": "palisade_lx2pe_calligraphy",
+          "children": [
+            {
+              "id": "palisade_lx2pe_exclusive-auto",
+              "title": "3.8·2.2D 익스클루시브",
+              "image": "palisade_lx2pe_exclusive",
+              "car": "palisade_lx2pe_exclusive"
+            },
+            {
+              "id": "palisade_lx2pe_leblanc-auto",
+              "title": "3.8·2.2D 르블랑",
+              "image": "palisade_lx2pe_leblanc",
+              "car": "palisade_lx2pe_leblanc"
+            },
+            {
+              "id": "palisade_lx2pe_prestige-auto",
+              "title": "3.8·2.2D 프레스티지",
+              "image": "palisade_lx2pe_prestige",
+              "car": "palisade_lx2pe_prestige"
+            },
+            {
+              "id": "palisade_lx2pe_calligraphy-auto",
+              "title": "3.8·2.2D 캘리그래피",
+              "image": "palisade_lx2pe_calligraphy",
+              "car": "palisade_lx2pe_calligraphy"
+            },
+            {
+              "id": "palisade_lx2pe_black-auto",
+              "title": "3.8·2.2D 캘리그래피 블랙에디션",
+              "image": "palisade_lx2pe_black",
+              "car": "palisade_lx2pe_black"
+            }
+          ]
+        },
+        {
+          "id": "palisade_lx2",
+          "title": "Palisade · LX2 초기형",
+          "image": "palisade_lx2_pal0c",
+          "children": [
+            {
+              "id": "palisade_lx2_pal0e-auto",
+              "title": "익스클루시브",
+              "image": "palisade_lx2_pal0e",
+              "car": "palisade_lx2_pal0e"
+            },
+            {
+              "id": "palisade_lx2_pal0p-auto",
+              "title": "프레스티지",
+              "image": "palisade_lx2_pal0p",
+              "car": "palisade_lx2_pal0p"
+            },
+            {
+              "id": "palisade_lx2_pal0c-auto",
+              "title": "캘리그래피",
+              "image": "palisade_lx2_pal0c",
+              "car": "palisade_lx2_pal0c"
+            }
+          ]
+        },
+        {
+          "id": "santafe_tm",
+          "title": "Santa Fe · TM 더 뉴",
+          "image": "santafe_tm_calligraphy",
+          "children": [
+            {
+              "id": "santafe_tm_exclusive-auto",
+              "title": "익스클루시브",
+              "image": "santafe_tm_exclusive",
+              "car": "santafe_tm_exclusive"
+            },
+            {
+              "id": "santafe_tm_prestige-auto",
+              "title": "프레스티지",
+              "image": "santafe_tm_prestige",
+              "car": "santafe_tm_prestige"
+            },
+            {
+              "id": "santafe_tm_calligraphy-auto",
+              "title": "캘리그래피",
+              "image": "santafe_tm_calligraphy",
+              "car": "santafe_tm_calligraphy"
+            },
+            {
+              "id": "santafe_tm_tmhex-auto",
+              "title": "HEV 익스클루시브",
+              "image": "santafe_tm_tmhex",
+              "car": "santafe_tm_tmhex"
+            },
+            {
+              "id": "santafe_tm_tmhpr-auto",
+              "title": "HEV 프레스티지",
+              "image": "santafe_tm_tmhpr",
+              "car": "santafe_tm_tmhpr"
+            },
+            {
+              "id": "santafe_tm_tmhca-auto",
+              "title": "HEV 캘리그래피",
+              "image": "santafe_tm_tmhca",
+              "car": "santafe_tm_tmhca"
+            }
+          ]
+        },
+        {
+          "id": "sonata_dn8",
+          "title": "Sonata · DN8 센슈어스",
+          "image": "sonata_dn8_gas_inspiration",
+          "children": [
+            {
+              "id": "sonata_dn8_gas_modern-auto",
+              "title": "2.0 모던",
+              "image": "sonata_dn8_gas_modern",
+              "car": "sonata_dn8_gas_modern"
+            },
+            {
+              "id": "sonata_dn8_gas_premium-auto",
+              "title": "2.0 프리미엄 플러스",
+              "image": "sonata_dn8_gas_premium",
+              "car": "sonata_dn8_gas_premium"
+            },
+            {
+              "id": "sonata_dn8_gas_inspiration-auto",
+              "title": "2.0 인스퍼레이션",
+              "image": "sonata_dn8_gas_inspiration",
+              "car": "sonata_dn8_gas_inspiration"
+            },
+            {
+              "id": "sonata_dn8_nline-auto",
+              "title": "2.5T N Line",
+              "image": "sonata_dn8_nline",
+              "car": "sonata_dn8_nline"
+            },
+            {
+              "id": "sonata_dn8_dnh-auto",
+              "title": "2.0 HEV 인스퍼레이션",
+              "image": "sonata_dn8_dnh",
+              "car": "sonata_dn8_dnh"
+            }
+          ]
+        },
+        {
+          "id": "sonata_dn8original",
+          "title": "Sonata · DN8 초기형",
+          "image": "sonata_dn8original_dn0i",
+          "children": [
+            {
+              "id": "sonata_dn8original_dn0s-auto",
+              "title": "2.0 스마트",
+              "image": "sonata_dn8original_dn0s",
+              "car": "sonata_dn8original_dn0s"
+            },
+            {
+              "id": "sonata_dn8original_dn0p-auto",
+              "title": "2.0 프리미엄",
+              "image": "sonata_dn8original_dn0p",
+              "car": "sonata_dn8original_dn0p"
+            },
+            {
+              "id": "sonata_dn8original_dn0i-auto",
+              "title": "2.0 인스퍼레이션",
+              "image": "sonata_dn8original_dn0i",
+              "car": "sonata_dn8original_dn0i"
+            }
+          ]
+        },
+        {
+          "id": "staria_us4",
+          "title": "Staria · US4",
+          "image": "staria_us4_lounge",
+          "children": [
+            {
+              "id": "staria_us4_tourer-auto",
+              "title": "투어러 9인승 모던",
+              "image": "staria_us4_tourer",
+              "car": "staria_us4_tourer"
+            },
+            {
+              "id": "staria_us4_lounge-auto",
+              "title": "라운지",
+              "image": "staria_us4_lounge",
+              "car": "staria_us4_lounge"
+            },
+            {
+              "id": "staria_us4_hybrid-auto",
+              "title": "1.6T HEV",
+              "image": "staria_us4_hybrid",
+              "car": "staria_us4_hybrid"
+            },
+            {
+              "id": "staria_us4_limousine-auto",
+              "title": "라운지 리무진 9인승",
+              "image": "staria_us4_limousine",
+              "car": "staria_us4_limousine"
+            },
+            {
+              "id": "staria_us4_camper-auto",
+              "title": "라운지 캠퍼 4인승",
+              "image": "staria_us4_camper",
+              "car": "staria_us4_camper"
+            }
+          ]
+        },
+        {
+          "id": "tucson_nx4",
+          "title": "Tucson · NX4",
+          "image": "tucson_nx4_inspiration",
+          "children": [
+            {
+              "id": "tucson_nx4_modern-auto",
+              "title": "1.6T 모던",
+              "image": "tucson_nx4_modern",
+              "car": "tucson_nx4_modern"
+            },
+            {
+              "id": "tucson_nx4_premium-auto",
+              "title": "1.6T 프리미엄",
+              "image": "tucson_nx4_premium",
+              "car": "tucson_nx4_premium"
+            },
+            {
+              "id": "tucson_nx4_inspiration-auto",
+              "title": "1.6T 인스퍼레이션",
+              "image": "tucson_nx4_inspiration",
+              "car": "tucson_nx4_inspiration"
+            },
+            {
+              "id": "tucson_nx4_adventure-auto",
+              "title": "인스퍼레이션 어드벤처",
+              "image": "tucson_nx4_adventure",
+              "car": "tucson_nx4_adventure"
+            },
+            {
+              "id": "tucson_nx4_hev-auto",
+              "title": "HEV 인스퍼레이션",
+              "image": "tucson_nx4_hev",
+              "car": "tucson_nx4_hev"
+            },
+            {
+              "id": "tucson_nx4_nline-auto",
+              "title": "N Line 인스퍼레이션",
+              "image": "tucson_nx4_nline",
+              "car": "tucson_nx4_nline"
+            }
+          ]
+        },
+        {
+          "id": "veloster_js_n",
+          "title": "Veloster N · JS",
+          "image": "veloster_js_n_1",
+          "children": [
+            {
+              "id": "veloster_js_n_0-auto",
+              "title": "2.0T N · 18인치",
+              "image": "veloster_js_n_0",
+              "car": "veloster_js_n_0"
+            },
+            {
+              "id": "veloster_js_n_1-auto",
+              "title": "2.0T N 퍼포먼스 · 19인치",
+              "image": "veloster_js_n_1",
+              "car": "veloster_js_n_1"
+            }
+          ]
+        },
+        {
+          "id": "venue_qx",
+          "title": "Venue · QX",
+          "image": "venue_qx_flux",
+          "children": [
+            {
+              "id": "venue_qx_smart-auto",
+              "title": "1.6 스마트",
+              "image": "venue_qx_smart",
+              "car": "venue_qx_smart"
+            },
+            {
+              "id": "venue_qx_premium-auto",
+              "title": "1.6 프리미엄",
+              "image": "venue_qx_premium",
+              "car": "venue_qx_premium"
+            },
+            {
+              "id": "venue_qx_flux-auto",
+              "title": "1.6 플럭스",
+              "image": "venue_qx_flux",
+              "car": "venue_qx_flux"
+            }
+          ]
+        },
+        {
+          "id": "venue_qx21",
+          "title": "Venue · QX 2021",
+          "image": "venue_qx21_v21flux",
+          "children": [
+            {
+              "id": "venue_qx21_v21s-auto",
+              "title": "1.6 스마트",
+              "image": "venue_qx21_v21s",
+              "car": "venue_qx21_v21s"
+            },
+            {
+              "id": "venue_qx21_v21f-auto",
+              "title": "1.6 모던",
+              "image": "venue_qx21_v21f",
+              "car": "venue_qx21_v21f"
+            },
+            {
+              "id": "venue_qx21_v21flux-auto",
+              "title": "1.6 플럭스 · TUIX 휠",
+              "image": "venue_qx21_v21flux",
+              "car": "venue_qx21_v21flux"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kia",
+      "title": "기아",
+      "image": "kia_logo",
+      "children": [
+        {
+          "id": "carnival_ka4",
+          "title": "Carnival · KA4",
+          "image": "carnival_ka4_passenger",
+          "children": [
+            {
+              "id": "carnival_ka4_passenger-auto",
+              "title": "승용",
+              "image": "carnival_ka4_passenger",
+              "car": "carnival_ka4_passenger"
+            },
+            {
+              "id": "carnival_ka4_hilimousine-auto",
+              "title": "하이리무진 · 7인승",
+              "image": "carnival_ka4_hilimousine",
+              "car": "carnival_ka4_hilimousine"
+            }
+          ]
+        },
+        {
+          "id": "ev6_cv",
+          "title": "EV6 · CV",
+          "image": "ev6_cv_base",
+          "children": [
+            {
+              "id": "ev6_cv_base-auto",
+              "title": "EV 스탠다드·롱레인지 기본 외관",
+              "image": "ev6_cv_base",
+              "car": "ev6_cv_base"
+            },
+            {
+              "id": "ev6_cv_gtline-auto",
+              "title": "EV 롱레인지 GT-line",
+              "image": "ev6_cv_gtline",
+              "car": "ev6_cv_gtline"
+            },
+            {
+              "id": "ev6_cv_gt-auto",
+              "title": "EV GT AWD",
+              "image": "ev6_cv_gt",
+              "car": "ev6_cv_gt"
+            }
+          ]
+        },
+        {
+          "id": "k3_bdpe",
+          "title": "K3 · BD",
+          "image": "k3_bdpe_gas",
+          "children": [
+            {
+              "id": "k3_bdpe_gas-auto",
+              "title": "1.6 가솔린 · 4도어",
+              "image": "k3_bdpe_gas",
+              "car": "k3_bdpe_gas"
+            },
+            {
+              "id": "k3_bdpe_gt-auto",
+              "title": "1.6T GT 시그니처 · 5도어",
+              "image": "k3_bdpe_gt",
+              "car": "k3_bdpe_gt"
+            }
+          ]
+        },
+        {
+          "id": "k5_dl3",
+          "title": "K5 · 2023",
+          "image": "dl3_2023_hev",
+          "children": [
+            {
+              "id": "dl3_2023_hev-auto",
+              "title": "HEV 시그니처 블랙 핏",
+              "image": "dl3_2023_hev",
+              "car": "dl3_2023_hev"
+            },
+            {
+              "id": "dl3_2023_gas-auto",
+              "title": "2.0 시그니처 블랙 핏",
+              "image": "dl3_2023_gas",
+              "car": "dl3_2023_gas"
+            },
+            {
+              "id": "dl3_2023_turbo-auto",
+              "title": "1.6T 시그니처 블랙 핏",
+              "image": "dl3_2023_turbo",
+              "car": "dl3_2023_turbo"
+            }
+          ]
+        },
+        {
+          "id": "k7_ygpe",
+          "title": "K7 Premier · YG",
+          "image": "k7_ygpe_gas30",
+          "children": [
+            {
+              "id": "k7_ygpe_gas25-auto",
+              "title": "2.5 GDI",
+              "image": "k7_ygpe_gas25",
+              "car": "k7_ygpe_gas25"
+            },
+            {
+              "id": "k7_ygpe_gas30-auto",
+              "title": "3.0 GDI",
+              "image": "k7_ygpe_gas30",
+              "car": "k7_ygpe_gas30"
+            },
+            {
+              "id": "k7_ygpe_lpi-auto",
+              "title": "3.0 LPi",
+              "image": "k7_ygpe_lpi",
+              "car": "k7_ygpe_lpi"
+            },
+            {
+              "id": "k7_ygpe_hev-auto",
+              "title": "2.4 HEV",
+              "image": "k7_ygpe_hev",
+              "car": "k7_ygpe_hev"
+            }
+          ]
+        },
+        {
+          "id": "k8_gl3",
+          "title": "K8 · GL3",
+          "image": "k8_gl3_gas35",
+          "children": [
+            {
+              "id": "k8_gl3_gas35-auto",
+              "title": "3.5 가솔린",
+              "image": "k8_gl3_gas35",
+              "car": "k8_gl3_gas35"
+            },
+            {
+              "id": "k8_gl3_hybrid-auto",
+              "title": "1.6T HEV",
+              "image": "k8_gl3_hybrid",
+              "car": "k8_gl3_hybrid"
+            },
+            {
+              "id": "k8_gl3_gas25-auto",
+              "title": "2.5 가솔린",
+              "image": "k8_gl3_gas25",
+              "car": "k8_gl3_gas25"
+            }
+          ]
+        },
+        {
+          "id": "mohave_hm",
+          "title": "Mohave · HM 더 마스터",
+          "image": "mohave_hm_gravity",
+          "children": [
+            {
+              "id": "mohave_hm_masters-auto",
+              "title": "3.0 디젤 · 20인치",
+              "image": "mohave_hm_masters",
+              "car": "mohave_hm_masters"
+            },
+            {
+              "id": "mohave_hm_gravity-auto",
+              "title": "3.0 디젤 그래비티",
+              "image": "mohave_hm_gravity",
+              "car": "mohave_hm_gravity"
+            }
+          ]
+        },
+        {
+          "id": "mohave_hm21",
+          "title": "Mohave · HM 초기 로고",
+          "image": "mohave_hm21_hm21std",
+          "children": [
+            {
+              "id": "mohave_hm21_hm21std-auto",
+              "title": "3.0 디젤",
+              "image": "mohave_hm21_hm21std",
+              "car": "mohave_hm21_hm21std"
+            },
+            {
+              "id": "mohave_hm21_hm21g-auto",
+              "title": "3.0 디젤 그래비티",
+              "image": "mohave_hm21_hm21g",
+              "car": "mohave_hm21_hm21g"
+            }
+          ]
+        },
+        {
+          "id": "morning_jape22",
+          "title": "Morning Urban · JA 신규 로고",
+          "image": "morning_jape22_urb22sig",
+          "children": [
+            {
+              "id": "morning_jape22_urb22std-auto",
+              "title": "1.0 스탠다드",
+              "image": "morning_jape22_urb22std",
+              "car": "morning_jape22_urb22std"
+            },
+            {
+              "id": "morning_jape22_urb22sig-auto",
+              "title": "1.0 시그니처",
+              "image": "morning_jape22_urb22sig",
+              "car": "morning_jape22_urb22sig"
+            }
+          ]
+        },
+        {
+          "id": "morning_jape21",
+          "title": "Morning Urban · JA 초기 로고",
+          "image": "morning_jape21_urb21sig",
+          "children": [
+            {
+              "id": "morning_jape21_urb21std-auto",
+              "title": "1.0 스탠다드",
+              "image": "morning_jape21_urb21std",
+              "car": "morning_jape21_urb21std"
+            },
+            {
+              "id": "morning_jape21_urb21sig-auto",
+              "title": "1.0 시그니처",
+              "image": "morning_jape21_urb21sig",
+              "car": "morning_jape21_urb21sig"
+            }
+          ]
+        },
+        {
+          "id": "morning_jape2",
+          "title": "Morning · JA 더 뉴",
+          "image": "morning_jape2_gas",
+          "children": [
+            {
+              "id": "morning_jape2_gas-auto",
+              "title": "1.0 가솔린",
+              "image": "morning_jape2_gas",
+              "car": "morning_jape2_gas"
+            },
+            {
+              "id": "morning_jape2_gtline-auto",
+              "title": "1.0 GT-line",
+              "image": "morning_jape2_gtline",
+              "car": "morning_jape2_gtline"
+            }
+          ]
+        },
+        {
+          "id": "niro_de",
+          "title": "Niro · DE 더 뉴",
+          "image": "niro_de_hev",
+          "children": [
+            {
+              "id": "niro_de_hev-auto",
+              "title": "1.6 HEV",
+              "image": "niro_de_hev",
+              "car": "niro_de_hev"
+            },
+            {
+              "id": "niro_de_phev-auto",
+              "title": "1.6 플러그인 하이브리드",
+              "image": "niro_de_phev",
+              "car": "niro_de_phev"
+            },
+            {
+              "id": "niro_de_ev-auto",
+              "title": "EV",
+              "image": "niro_de_ev",
+              "car": "niro_de_ev"
+            }
+          ]
+        },
+        {
+          "id": "niro_deold",
+          "title": "Niro · DE 초기 로고",
+          "image": "niro_deold_de0h",
+          "children": [
+            {
+              "id": "niro_deold_de0h-auto",
+              "title": "1.6 HEV",
+              "image": "niro_deold_de0h",
+              "car": "niro_deold_de0h"
+            },
+            {
+              "id": "niro_deold_de0p-auto",
+              "title": "1.6 PHEV",
+              "image": "niro_deold_de0p",
+              "car": "niro_deold_de0p"
+            }
+          ]
+        },
+        {
+          "id": "niro_sg2",
+          "title": "Niro · SG2",
+          "image": "niro_sg2_hybrid",
+          "children": [
+            {
+              "id": "niro_sg2_hybrid-auto",
+              "title": "1.6 HEV",
+              "image": "niro_sg2_hybrid",
+              "car": "niro_sg2_hybrid"
+            },
+            {
+              "id": "niro_sg2_ev-auto",
+              "title": "EV",
+              "image": "niro_sg2_ev",
+              "car": "niro_sg2_ev"
+            }
+          ]
+        },
+        {
+          "id": "ray_tampe2",
+          "title": "Ray · TAM 더 뉴",
+          "image": "ray_tampe2_gas",
+          "children": [
+            {
+              "id": "ray_tampe2_gas-auto",
+              "title": "1.0 가솔린",
+              "image": "ray_tampe2_gas",
+              "car": "ray_tampe2_gas"
+            },
+            {
+              "id": "ray_tampe2_xline-auto",
+              "title": "1.0 X-Line",
+              "image": "ray_tampe2_xline",
+              "car": "ray_tampe2_xline"
+            },
+            {
+              "id": "ray_tampe2_ev-auto",
+              "title": "EV 승용",
+              "image": "ray_tampe2_ev",
+              "car": "ray_tampe2_ev"
+            }
+          ]
+        },
+        {
+          "id": "ray_tam",
+          "title": "Ray · TAM 초기형",
+          "image": "ray_tam_gas",
+          "children": [
+            {
+              "id": "ray_tam_gas-auto",
+              "title": "1.0 가솔린",
+              "image": "ray_tam_gas",
+              "car": "ray_tam_gas"
+            }
+          ]
+        },
+        {
+          "id": "seltos_sp2",
+          "title": "Seltos · SP2",
+          "image": "seltos_sp2_gas",
+          "children": [
+            {
+              "id": "seltos_sp2_gas-auto",
+              "title": "가솔린 1.6T",
+              "image": "seltos_sp2_gas",
+              "car": "seltos_sp2_gas"
+            }
+          ]
+        },
+        {
+          "id": "seltos_sp2pe",
+          "title": "Seltos · SP2 더 뉴",
+          "image": "seltos_sp2pe_sppestd",
+          "children": [
+            {
+              "id": "seltos_sp2pe_sppestd-auto",
+              "title": "투톤 루프",
+              "image": "seltos_sp2pe_sppestd",
+              "car": "seltos_sp2pe_sppestd"
+            },
+            {
+              "id": "seltos_sp2pe_sppex-auto",
+              "title": "X-Line",
+              "image": "seltos_sp2pe_sppex",
+              "car": "seltos_sp2pe_sppex"
+            }
+          ]
+        },
+        {
+          "id": "seltos_sp2old",
+          "title": "Seltos · SP2 초기 로고",
+          "image": "seltos_sp2old_sp0g",
+          "children": [
+            {
+              "id": "seltos_sp2old_sp0g-auto",
+              "title": "가솔린 · 원톤",
+              "image": "seltos_sp2old_sp0g",
+              "car": "seltos_sp2old_sp0g"
+            }
+          ]
+        },
+        {
+          "id": "sorento_mq4",
+          "title": "Sorento · MQ4",
+          "image": "sorento_mq4_diesel",
+          "children": [
+            {
+              "id": "sorento_mq4_diesel-auto",
+              "title": "2.2 디젤",
+              "image": "sorento_mq4_diesel",
+              "car": "sorento_mq4_diesel"
+            },
+            {
+              "id": "sorento_mq4_hybrid-auto",
+              "title": "1.6T HEV",
+              "image": "sorento_mq4_hybrid",
+              "car": "sorento_mq4_hybrid"
+            },
+            {
+              "id": "sorento_mq4_gravity-auto",
+              "title": "2.5T 가솔린 그래비티",
+              "image": "sorento_mq4_gravity",
+              "car": "sorento_mq4_gravity"
+            },
+            {
+              "id": "sorento_mq4_hevgravity-auto",
+              "title": "1.6T HEV 그래비티",
+              "image": "sorento_mq4_hevgravity",
+              "car": "sorento_mq4_hevgravity"
+            }
+          ]
+        },
+        {
+          "id": "sorento_mq4old",
+          "title": "Sorento · MQ4 초기 로고",
+          "image": "sorento_mq4old_mq0d",
+          "children": [
+            {
+              "id": "sorento_mq4old_mq0d-auto",
+              "title": "2.2 디젤",
+              "image": "sorento_mq4old_mq0d",
+              "car": "sorento_mq4old_mq0d"
+            },
+            {
+              "id": "sorento_mq4old_mq0h-auto",
+              "title": "1.6T HEV 그래비티",
+              "image": "sorento_mq4old_mq0h",
+              "car": "sorento_mq4old_mq0h"
+            }
+          ]
+        },
+        {
+          "id": "soul_sk3",
+          "title": "Soul Booster · SK3",
+          "image": "soul_sk3_turbo",
+          "children": [
+            {
+              "id": "soul_sk3_turbo-auto",
+              "title": "1.6T · 투톤",
+              "image": "soul_sk3_turbo",
+              "car": "soul_sk3_turbo"
+            },
+            {
+              "id": "soul_sk3_ev-auto",
+              "title": "EV · 투톤",
+              "image": "soul_sk3_ev",
+              "car": "soul_sk3_ev"
+            }
+          ]
+        },
+        {
+          "id": "sportage_nq5",
+          "title": "Sportage · NQ5",
+          "image": "sportage_nq5_base",
+          "children": [
+            {
+              "id": "sportage_nq5_base-auto",
+              "title": "기본 외관",
+              "image": "sportage_nq5_base",
+              "car": "sportage_nq5_base"
+            },
+            {
+              "id": "sportage_nq5_gravity-auto",
+              "title": "그래비티",
+              "image": "sportage_nq5_gravity",
+              "car": "sportage_nq5_gravity"
+            },
+            {
+              "id": "sportage_nq5_anniversary-auto",
+              "title": "30주년 에디션",
+              "image": "sportage_nq5_anniversary",
+              "car": "sportage_nq5_anniversary"
+            },
+            {
+              "id": "sportage_nq5_nqhev-auto",
+              "title": "1.6T HEV",
+              "image": "sportage_nq5_nqhev",
+              "car": "sportage_nq5_nqhev"
+            }
+          ]
+        },
+        {
+          "id": "stinger_ckpe",
+          "title": "Stinger · CK 마이스터",
+          "image": "stinger_ckpe_gas25",
+          "children": [
+            {
+              "id": "stinger_ckpe_gas25-auto",
+              "title": "2.5T · 카탈로그 사양",
+              "image": "stinger_ckpe_gas25",
+              "car": "stinger_ckpe_gas25"
+            },
+            {
+              "id": "stinger_ckpe_gt-auto",
+              "title": "3.3T GT",
+              "image": "stinger_ckpe_gt",
+              "car": "stinger_ckpe_gt"
+            },
+            {
+              "id": "stinger_ckpe_tribute-auto",
+              "title": "3.3T 트리뷰트 에디션",
+              "image": "stinger_ckpe_tribute",
+              "car": "stinger_ckpe_tribute"
+            }
+          ]
+        },
+        {
+          "id": "stinger_ckold",
+          "title": "Stinger · CK 초기 로고",
+          "image": "stinger_ckold_ckold25",
+          "children": [
+            {
+              "id": "stinger_ckold_ckold25-auto",
+              "title": "2.5T",
+              "image": "stinger_ckold_ckold25",
+              "car": "stinger_ckold_ckold25"
+            },
+            {
+              "id": "stinger_ckold_ckold33-auto",
+              "title": "3.3T",
+              "image": "stinger_ckold_ckold33",
+              "car": "stinger_ckold_ckold33"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

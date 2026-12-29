@@ -23,11 +23,10 @@ jobs:
           echo "D8_JAR=$ANDROID_HOME/build-tools/35.0.0/lib/d8.jar" >> "$GITHUB_ENV"
           echo "TEST_SHELL=mksh" >> "$GITHUB_ENV"
       - name: 앱 판정 검사
-        working-directory: android-launcher
         run: |
           mkdir -p "$RUNNER_TEMP/checks"
-          javac -encoding UTF-8 -cp "$PLATFORM_JAR" -d "$RUNNER_TEMP/checks" src/io/github/skystory/quickhomelauncher/*.java checks/*.java
-          for check_file in checks/*Check.java; do
+          javac -encoding UTF-8 -cp "$PLATFORM_JAR" -d "$RUNNER_TEMP/checks" app/src/io/github/skystory/quickhomelauncher/*.java tests/java/*.java
+          for check_file in tests/java/*Check.java; do
             java -cp "$RUNNER_TEMP/checks:$PLATFORM_JAR" "io.github.skystory.quickhomelauncher.$(basename "$check_file" .java)"
           done
       - name: 셸·설치 훅·배경 검사
@@ -40,4 +39,4 @@ jobs:
           TEST_SHELL=$(command -v mksh) python3 tests/vehicle_install_test.py
           python3 tools/check_vehicle_catalog.py
       - name: 서명 없이 빌드
-        run: BUILD_UNSIGNED=1 bash android-launcher/build.sh
+        run: BUILD_UNSIGNED=1 bash tools/build.sh

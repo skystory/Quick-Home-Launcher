@@ -66,6 +66,6 @@ with tempfile.TemporaryDirectory() as tmp:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
         sources.append(str(path))
-    sources += [str(ROOT / 'android-launcher/src/io/github/skystory/quickhomelauncher' / name) for name in ['CarServices.java','PhoneState.java']]
+    sources += [str(ROOT / 'app/src/io/github/skystory/quickhomelauncher' / name) for name in ['CarServices.java','PhoneState.java']]
     subprocess.run(['javac','-encoding','UTF-8','-cp',sdk,'-d',str(temp),*sources],check=True)
     subprocess.run(['java','-cp',str(temp)+os.pathsep+sdk,'io.github.skystory.quickhomelauncher.ProjectionEntryCheck'],check=True)

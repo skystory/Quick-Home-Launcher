@@ -29,15 +29,16 @@
 
 ## 자동 검사
 
-- `ApStatusCheck`: 상태 판정과 안내 문구
+- `tests/java/ApStatusCheck.java`: 상태 판정과 안내 문구
+- `tests/java/`의 `AutoSceneCheck`, `WallpaperCheck`: 계절·시간대 구분, 무작위 풍경 고르기, 이미지 이름
 - `tests/danpung_probe_test.py`: 상태 읽기 스크립트를 가짜 환경에서 실행. `DRIVER_WIFI_SH`에 드라이버의 `wifi.sh`를 주면 실제 목록으로 확인
 - `tests/safety_sender_test.py`: 안전 안내 요청과 단풍 위임
-- `EventLogCheck`, `tests/save_log_test.py`: 로그 크기 제한, root 명령 길이, USB 저장
-- `tests/vehicle_install_test.py`: 차종 식별·배경 보존 설치 훅
+- `tests/java/EventLogCheck.java`, `tests/save_log_test.py`: 로그 크기 제한, root 명령 길이, USB 저장
+- `tests/vehicle_install_test.py`: 차종 식별·배경 보존·다른 차종 이미지 지우기 설치 훅
 
 ## 실차에서 확인할 것
 
-1. 설치·재부팅 뒤 홈 선택과 배경(쏘나타 DN8 하이브리드) 자동 지정
+1. 설치·재부팅 뒤 홈 선택과 배경(쏘나타 DN8 하이브리드 자동 풍경) 지정, 시간대가 바뀔 때 풍경 교체, 메뉴에 다른 차종이 없는지
 2. 부팅 직후 회색 → 노랑 → Android Auto 연결 시 초록
 3. 동글을 뺐을 때 빨강, 다시 꽂았을 때 복구
 4. 시동을 끄고 헤드유닛이 켜져 있을 때 회색 "시동이 꺼져 있어…"

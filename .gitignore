@@ -3,11 +3,12 @@ __pycache__/
 *.keystore
 *.jks
 *.idsig
-/preview/gen5w-home.html
-/preview/gen5w-home.png
 
-# 서명 키와 빌드 결과
-*.keystore
-android-launcher/out/
+# 빌드 결과
+app/out/
 releases/
 dist/
+*.bundle
+
+# 차량에서 꺼낸 로그
+*.log
