@@ -2,7 +2,7 @@
 
 Gen5W 헤드유닛(Android 4.4)용 가로 홈 런처입니다. **단풍(danpung)**과 **단풍전용와이파이드라이버(Danpung-Only-WiFidriver)**의 동글·핫스팟·Android Auto 연결 상태를 홈 화면에 표시합니다.
 
-현재 버전: **1.5.2** (versionCode 152). 1.3.0을 DN8 하이브리드(DN823HEV) 실차에 설치해 동글 인식, Android Auto 연결 표시, 로그 USB 저장을 확인했습니다. 시동을 껐다 켠 뒤의 동작과 시스템 정보 기록도 확인했습니다. 1.3.1부터 바뀐 부분은 실차 확인 전입니다.
+현재 버전: **1.5.3** (versionCode 153). 1.3.0을 DN8 하이브리드(DN823HEV) 실차에 설치해 동글 인식, Android Auto 연결 표시, 로그 USB 저장을 확인했습니다. 시동을 껐다 켠 뒤의 동작과 시스템 정보 기록도 확인했습니다. 1.3.1부터 바뀐 부분은 실차 확인 전입니다.
 
 ## 필요한 것
 
@@ -18,7 +18,7 @@ Gen5W 헤드유닛(Android 4.4)용 가로 홈 런처입니다. **단풍(danpung)
 
 NEMESIS 패키지 ID는 `Quick-Home-Launcher`, Android 앱 ID는 `io.github.skystory.quickhomelauncher`입니다(Android 앱 ID에는 하이픈을 쓸 수 없음). 패키지 ID가 앱 ID와 같던 1.0.1 이하를 설치했다면 **새 버전을 설치하기 전에** NEMESIS에서 제거합니다.
 
-1. `Quick-Home-Launcher-1.5.2-usb.zip`을 FAT32 USB 최상위에 풀고, 정차 상태에서 NEMESIS로 설치합니다.
+1. `Quick-Home-Launcher-1.5.3-usb.zip`을 FAT32 USB 최상위에 풀고, 정차 상태에서 NEMESIS로 설치합니다.
 2. 홈 버튼을 누르고 Quick-Home-Launcher를 고른 뒤 **항상**을 누릅니다.
 
 ## AP 아이콘

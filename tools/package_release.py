@@ -23,6 +23,8 @@ SCRIPT_NAMES = ('scripts/identify-vehicle.sh', 'scripts/preserve-vehicle.sh', 'b
                 'bin/system-survey.sh')
 METADATA_LIMITS = {'short-desc': 64, 'changelog': 64, 'detailed-desc': 256}     # 넘으면 NEMESIS 가 설치를 거부한다(글자 수)
 
+ICON_MAX_BYTES = 256 * 1024                                                  # 스토어는 아이콘이 없거나 이보다 크면 거부한다
+
 
 def build_zip(entries):
     buffer = io.BytesIO()
@@ -45,6 +47,10 @@ def check_metadata(metadata):
         length = len(metadata_value(metadata, key))
         if length > limit:
             raise SystemExit(f'package/NEMESIS.data 의 {key} 가 {length}자입니다. {limit}자까지 쓸 수 있습니다')
+    icon_name = metadata_value(metadata, 'favicon')
+    icon_data = (ROOT / 'package' / icon_name).read_bytes()
+    if not icon_data.startswith((b'\x89PNG', b'\xff\xd8')) or len(icon_data) > ICON_MAX_BYTES:
+        raise SystemExit(f'package/{icon_name} 은 256KB 이하의 PNG 또는 JPEG 여야 합니다')
 
 
 def catalog_images():
@@ -110,7 +116,7 @@ def main():
     check_metadata(metadata)
     version = metadata_value(metadata, 'package-version')
     package_entries = {'NEMESIS.data': metadata.encode(), 'app/QuickHomeLauncher.apk': APK_FILE.read_bytes()}
-    for name in SCRIPT_NAMES + ('vehicle-map.txt',):
+    for name in SCRIPT_NAMES + ('vehicle-map.txt', metadata_value(metadata, 'favicon')):
         package_entries[name] = (ROOT / 'package' / name).read_bytes()
     for image in sorted(IMAGE_DIR.glob(f'{IMAGE_PREFIX}*.webp')):
         name = image.name[len(IMAGE_PREFIX):]
