@@ -20,6 +20,7 @@ Java 소스는 `app/src/`, 검사는 `tests/`(앱 판정은 `tests/java/`), 빌�
 | 자동 배경(계절·시간대) | `AutoScene.java`, `app/assets/scenes.json`, `app/scene-images.zip`(풍경·투명 차 이미지), `docs/PHOTO-CREDITS.md` |
 | 차종 확인·다른 차종 이미지 지우기 | `package/scripts/identify-vehicle.sh` |
 | 시동 안전 안내 | `StartupNotice.java` |
+| 부팅 빠르게(실험) | `BootBoost.java`(설정), `BootApps.java`(앱 찾기·보호 목록), `BootBoostRoot.java`(root 로 도는 부분), `package/bin/boot-service.sh`, `package/bin/boot-boost.sh` |
 | 화면 배치 | `design/index.html` → `tools/render_chrome.py` → `app/res/raw/face_layout.json` |
 
 빌드는 [README](README.md), 상태 값은 [연동 기록](docs/DANPUNG-INTEGRATION.md)을 봅니다.

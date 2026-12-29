@@ -19,6 +19,7 @@ public final class LauncherApplication extends Application {
             }
         });
         BootReport.start(this);
+        BootBoost.start(this);
     }
 
     /** DN823HEV.KOR… 형식의 차량 SW 버전. Build.PRODUCT 는 다른 값이라 쓰지 않는다. */
@@ -44,6 +45,7 @@ public final class LauncherApplication extends Application {
                 + ", 시계 " + (ClockFormat.is24Hour(context) ? "24" : "12") + "시간제"
                 + ", Wi-Fi 표시 " + (ApStatus.stockSource(context) ? "내장" : "단풍 동글")
                 + ", 안전 안내 " + (StartupNotice.enabled(context) ? "자동" : "직접")
+                + ", 부팅 빠르게(" + BootBoost.summary(context) + ")"
                 + ", 드라이버 " + packageVersion("Danpung-Only-WiFidriver") + ", 단풍 " + packageVersion("danpung");
     }
 

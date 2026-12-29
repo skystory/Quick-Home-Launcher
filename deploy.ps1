@@ -130,14 +130,22 @@ Write-Ok "원격 저장소: $remoteUrl"
 $currentBranch = & git -C $ProjectDir symbolic-ref --short HEAD 2>$null
 if ($currentBranch -ne $GitBranch) { Stop-Deploy "현재 브랜치가 '$currentBranch' 입니다. '$GitBranch' 에서 실행해 주세요" }
 
-# 이 PC 에 아직 커밋이 없는데 GitHub 에는 있으면 그 뒤에 이어서 커밋한다 (PC 의 파일은 바뀌지 않음)
+# 폴더는 구글 드라이브로 여러 PC 가 함께 쓰지만 git 기록은 PC 마다 따로다. 다른 PC 에서 올린 커밋이 있으면
+# 그 뒤에 이어서 커밋한다 (폴더의 파일은 바뀌지 않음. 이 PC 에만 있던 커밋의 내용은 새 커밋 하나에 담긴다)
 & git -C $ProjectDir rev-parse --verify --quiet HEAD 2>&1 | Out-Null
-if ($LASTEXITCODE -ne 0) {
-    $remoteBranch = Invoke-Git ls-remote --heads origin $GitBranch
-    if ($remoteBranch) {
-        Invoke-Git fetch --quiet origin $GitBranch | Out-Null
+$hasLocalCommit = $LASTEXITCODE -eq 0
+if ((-not $NoPush -or -not $hasLocalCommit) -and (Invoke-Git ls-remote --heads origin $GitBranch)) {
+    Invoke-Git fetch --quiet origin $GitBranch | Out-Null
+    $missingCommitCount = if ($hasLocalCommit) { [int](Invoke-Git rev-list --count "HEAD..FETCH_HEAD") } else { 1 }
+    if ($missingCommitCount -gt 0) {
+        # GitHub 이 더 새 버전이면 이 폴더의 동기화가 덜 끝난 것이다. 그대로 올리면 새 내용을 옛 내용으로 되돌리게 된다
+        $remoteMetadata = (Invoke-Git show "FETCH_HEAD:package/NEMESIS.data") -join "`n"
+        $remoteVersion  = [regex]::Match($remoteMetadata, '(?m)^package-version=([0-9.]+)').Groups[1].Value
+        if ($remoteVersion -and [version]$remoteVersion -gt [version]$packageVersion) {
+            Stop-Deploy "GitHub 에 더 새 버전($remoteVersion)이 있습니다. 구글 드라이브 동기화가 끝난 뒤 다시 실행해 주세요"
+        }
         Invoke-Git reset --quiet --no-refresh FETCH_HEAD | Out-Null
-        Write-Note "GitHub 에 있는 커밋 뒤에 이어서 올립니다. 처음 한 번은 파일을 모두 읽느라 15분쯤 걸릴 수 있습니다"
+        Write-Note "다른 PC 에서 올린 커밋 뒤에 이어서 올립니다. 파일을 모두 다시 읽느라 몇 분 걸릴 수 있습니다"
     }
 }
 
@@ -176,7 +184,7 @@ Write-Step "푸시"
 & git -C $ProjectDir push -u origin $GitBranch 2>&1 | ForEach-Object { Write-Note "$_" }
 if ($LASTEXITCODE -ne 0) {
     Stop-Deploy ("푸시하지 못했습니다. 위 메시지를 확인해 주세요`n" +
-                 "  GitHub 에 더 최신 커밋이 있으면: git pull --rebase origin $GitBranch 뒤에 다시 실행")
+                 "  그사이 GitHub 에 새 커밋이 올라갔으면 다시 실행하면 됩니다")
 }
 Write-Ok "https://github.com/$GitHubRepo"
 

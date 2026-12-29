@@ -20,7 +20,7 @@ PHOTO_CREDITS = ROOT / 'docs/PHOTO-CREDITS.md'
 DIST_DIR = ROOT / 'dist'
 FIXED_TIME = (2026, 12, 27, 0, 0, 0)                 # 같은 입력이면 같은 ZIP 이 나오게
 SCRIPT_NAMES = ('scripts/identify-vehicle.sh', 'scripts/preserve-vehicle.sh', 'bin/danpung-status.sh', 'bin/save-log.sh',
-                'bin/system-survey.sh')
+                'bin/system-survey.sh', 'bin/boot-boost.sh', 'bin/boot-service.sh')
 METADATA_LIMITS = {'short-desc': 64, 'changelog': 64, 'detailed-desc': 256}     # 넘으면 NEMESIS 가 설치를 거부한다(글자 수)
 
 ICON_MAX_BYTES = 256 * 1024                                                  # 스토어는 아이콘이 없거나 이보다 크면 거부한다

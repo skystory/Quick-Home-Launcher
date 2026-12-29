@@ -13,12 +13,19 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 final class WallpaperMenu {
     interface Listener {
@@ -50,9 +57,9 @@ final class WallpaperMenu {
         this.listener = listener;
         Point size = new Point();
         context.getWindowManager().getDefaultDisplay().getRealSize(size);
-        // 메뉴는 여섯 줄이고 배율 1에서 523px 이다.
+        // 메뉴는 일곱 줄이고 배율 1에서 587px 이다.
         // 여유를 두고 줄여 높이 456px 화면에도 들어가게 한다.
-        this.scale = Math.min(Math.max(0.85f, scale), Math.min(size.x / 730f, size.y / 546f));
+        this.scale = Math.min(Math.max(0.85f, scale), Math.min(size.x / 730f, size.y / 610f));
     }
 
     void show(final Wallpaper selected, final boolean use24Hour, final boolean stockAp, final boolean safetyAuto) {
@@ -95,6 +102,16 @@ final class WallpaperMenu {
         panel.addView(safety, safetyRow);
         safety.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { chooseSafetyNotice(safetyAuto, dialog); }
+        });
+        // 부팅 직후 폰 연결을 앞당기는 실험 기능
+        TextView boost = button("부팅 빠르게 (실험)", false);
+        boost.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        boost.setPadding(px(18), 0, px(18), 0);
+        LinearLayout.LayoutParams boostRow = new LinearLayout.LayoutParams(MATCH, px(56));
+        boostRow.topMargin = px(8);
+        panel.addView(boost, boostRow);
+        boost.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) { chooseBootBoost(dialog); }
         });
         // 홈 버튼이 열 앱을 다시 고른다
         TextView home = button("기본 홈 다시 선택", false);
@@ -197,6 +214,99 @@ final class WallpaperMenu {
             }
         });
         present(dialog, 412);
+    }
+
+    private void chooseBootBoost(final Dialog menu) {
+        final Dialog dialog = newDialog("부팅 빠르게 (실험)");
+        LinearLayout panel = panel(dialog, "부팅 빠르게 (실험)");
+        final CheckBox bluetooth = checkOption(panel, "블루투스 먼저 깨우기",
+                "블루투스 앱이 차례를 기다리지 않게 합니다. 폰 연결이나 통화가 이상하면 끄세요.", BootBoost.bluetoothFirst(context));
+        final CheckBox slow = checkOption(panel, "덜 급한 앱 천천히 시작",
+                "부팅 때 뜨는 앱을 찾아 급하지 않은 앱은 90초 뒤에 시작합니다.", BootBoost.slowApps(context));
+        TextView pick = button("천천히 시작할 앱 고르기  ›", false);
+        LinearLayout.LayoutParams pickRow = new LinearLayout.LayoutParams(MATCH, px(48));
+        pickRow.topMargin = px(6);
+        panel.addView(pick, pickRow);
+        pick.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) { loadSlowApps(); }
+        });
+        final CheckBox quiet = checkOption(panel, "덜 급한 앱 쉬게 하기",
+                "설정 앱 5개가 검색 목록을 만들지 않습니다. 설정 검색 결과가 비거나 예전 것일 수 있습니다.", BootBoost.quietApps(context));
+        actions(panel, dialog, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                dialog.dismiss();
+                menu.dismiss();
+                BootBoost.save(context.getApplicationContext(), bluetooth.isChecked(), quiet.isChecked(), slow.isChecked(), new BootBoost.Listener() {
+                    @Override public void onResult(String message) { Toast.makeText(context.getApplicationContext(), message, Toast.LENGTH_LONG).show(); }
+                });
+            }
+        });
+        present(dialog, 640);
+    }
+
+    /** 프로세스와 앱 이름을 읽는 동안 화면이 멈추지 않게 뒤에서 읽고 연다. */
+    private void loadSlowApps() {
+        new Thread("quick-home-boot-apps") {
+            @Override public void run() {
+                BootApps.remember(context.getApplicationContext());
+                final List<BootApps.App> apps = BootApps.list(context.getApplicationContext());
+                context.runOnUiThread(new Runnable() {
+                    @Override public void run() { if (!context.isFinishing()) chooseSlowApps(apps); }
+                });
+            }
+        }.start();
+    }
+
+    private void chooseSlowApps(final List<BootApps.App> apps) {
+        final Dialog dialog = newDialog("천천히 시작할 앱");
+        LinearLayout panel = panel(dialog, "천천히 시작할 앱");
+        TextView note = text(apps.isEmpty() ? "늦출 수 있는 앱을 아직 찾지 못했습니다. 헤드유닛을 다시 시작한 뒤 3분 안에 열어 보세요."
+                : "후방카메라·공조·전화·내비처럼 늦추면 안 되는 앱은 빼고 보여 줍니다. 무슨 앱인지 모르면 체크하지 마세요.", 16, regular);
+        note.setSingleLine(false);
+        panel.addView(note, new LinearLayout.LayoutParams(MATCH, WRAP));
+        LinearLayout rows = new LinearLayout(context);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        final List<CheckBox> checks = new ArrayList<>();
+        for (BootApps.App app : apps)
+            checks.add(checkOption(rows, app.label, app.packageName + " · 부팅 뒤 " + app.startSeconds + "초", app.slow));
+        ScrollView scroll = new ScrollView(context);
+        scroll.setScrollbarFadingEnabled(false);
+        scroll.addView(rows);
+        LinearLayout.LayoutParams viewport = new LinearLayout.LayoutParams(MATCH, px(apps.isEmpty() ? 0 : 300));
+        viewport.topMargin = px(8);
+        panel.addView(scroll, viewport);
+        actions(panel, dialog, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                dialog.dismiss();
+                if (apps.isEmpty()) return;
+                Set<String> chosen = new LinkedHashSet<>();
+                for (int i = 0; i < checks.size(); i++) if (checks.get(i).isChecked()) chosen.add(apps.get(i).packageName);
+                BootBoost.saveSlowChoice(context.getApplicationContext(), chosen);
+            }
+        });
+        present(dialog, 678);
+    }
+
+    /** 체크 상자와 그 아래 설명 */
+    private CheckBox checkOption(LinearLayout panel, String label, String description, boolean checked) {
+        CheckBox option = new CheckBox(context);
+        option.setText(label);
+        option.setSingleLine(true);
+        option.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        option.setTypeface(regular);
+        option.setTextColor(TEXT);
+        option.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(20));
+        option.setPadding(px(12), 0, px(12), 0);
+        option.setBackground(control(SURFACE, EDGE, 7));
+        option.setChecked(checked);
+        LinearLayout.LayoutParams row = new LinearLayout.LayoutParams(MATCH, px(50));
+        row.topMargin = px(8);
+        panel.addView(option, row);
+        TextView detail = text(description, 16, regular);
+        detail.setSingleLine(false);
+        detail.setPadding(px(12), px(4), px(12), 0);
+        panel.addView(detail, new LinearLayout.LayoutParams(MATCH, WRAP));
+        return option;
     }
 
     private RadioButton clockOption(String label) {

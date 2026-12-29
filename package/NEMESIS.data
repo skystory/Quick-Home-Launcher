@@ -2,9 +2,9 @@
 version=1.2
 id=Quick-Home-Launcher
 name=Quick-Home-Launcher
-type=application
-package-version=1.5.3
-changelog="계절·시간대별 실사 배경 64장 무작위, 설치할 때 내 차 이미지만 남김"
+type=application,service
+package-version=1.6.0
+changelog="부팅 빠르게(실험, 기본 끔): 블루투스 먼저 깨우기, 덜 급한 앱 천천히 시작"
 short-desc="단풍용 홈 런처 · 동글 핫스팟 상태 · 차량별 배경"
 detailed-desc="단풍과 단풍전용와이파이드라이버의 동글·핫스팟·Android Auto 연결 상태를 홈 화면에 표시합니다. 폰 프로젝션은 직접 눌러 실행하고, 오른쪽 아래에 CPU·메모리 사용률을 표시하고, 누르면 프로세스 목록이 열립니다."
 favicon=res/icon.png
@@ -19,3 +19,10 @@ kind=apk
 path=app/QuickHomeLauncher.apk
 package=io.github.skystory.quickhomelauncher
 component=io.github.skystory.quickhomelauncher/io.github.skystory.quickhomelauncher.QuickHomeLauncher
+
+[service.0]
+name=boot-boost
+kind=sh
+path=bin/boot-service.sh
+uid=root
+mode=background
