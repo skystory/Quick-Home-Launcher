@@ -21,6 +21,7 @@ DIST_DIR = ROOT / 'dist'
 FIXED_TIME = (2026, 12, 27, 0, 0, 0)                 # 같은 입력이면 같은 ZIP 이 나오게
 SCRIPT_NAMES = ('scripts/identify-vehicle.sh', 'scripts/preserve-vehicle.sh', 'bin/danpung-status.sh', 'bin/save-log.sh',
                 'bin/system-survey.sh')
+METADATA_LIMITS = {'short-desc': 64, 'changelog': 64, 'detailed-desc': 256}     # 넘으면 NEMESIS 가 설치를 거부한다(글자 수)
 
 
 def build_zip(entries):
@@ -37,6 +38,13 @@ def build_zip(entries):
 
 def metadata_value(metadata, key):
     return re.search(rf'^{re.escape(key)}="?(.*?)"?$', metadata, re.M).group(1)
+
+
+def check_metadata(metadata):
+    for key, limit in METADATA_LIMITS.items():
+        length = len(metadata_value(metadata, key))
+        if length > limit:
+            raise SystemExit(f'package/NEMESIS.data 의 {key} 가 {length}자입니다. {limit}자까지 쓸 수 있습니다')
 
 
 def catalog_images():
@@ -95,12 +103,11 @@ def verify(package_data, metadata, version):
         assert package.getinfo('app/QuickHomeLauncher.apk').file_size < 6 * 1024 * 1024, '앱에 배경 이미지가 들어갔습니다'
     assert metadata_value(metadata, 'id') == PACKAGE_ID
     assert metadata_value(metadata, 'package') == APP_ID
-    assert len(metadata_value(metadata, 'short-desc')) <= 64
-    assert len(metadata_value(metadata, 'detailed-desc')) <= 256
 
 
 def main():
     metadata = (ROOT / 'package/NEMESIS.data').read_text(encoding='utf-8')
+    check_metadata(metadata)
     version = metadata_value(metadata, 'package-version')
     package_entries = {'NEMESIS.data': metadata.encode(), 'app/QuickHomeLauncher.apk': APK_FILE.read_bytes()}
     for name in SCRIPT_NAMES + ('vehicle-map.txt',):
