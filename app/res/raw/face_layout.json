@@ -308,5 +308,62 @@
       "letterSpacing": "-0.5376px",
       "lineHeight": "30.1056px"
     }
+  },
+  "withoutCar": {
+    ".weather": {
+      "x": 750,
+      "y": 105,
+      "w": 481,
+      "h": 236,
+      "size": "16px",
+      "weight": "400",
+      "color": "rgb(243, 245, 248)",
+      "letterSpacing": "normal",
+      "lineHeight": "normal"
+    },
+    "#weather-icon": {
+      "x": 762,
+      "y": 187,
+      "w": 68,
+      "h": 68,
+      "size": "16px",
+      "weight": "400",
+      "color": "rgb(243, 245, 248)",
+      "letterSpacing": "normal",
+      "lineHeight": "normal"
+    },
+    "#temperature": {
+      "x": 856,
+      "y": 160,
+      "w": 82,
+      "h": 72,
+      "size": "72px",
+      "weight": "300",
+      "color": "rgb(237, 240, 244)",
+      "letterSpacing": "-2.52px",
+      "lineHeight": "72px"
+    },
+    "#weather-label": {
+      "x": 956,
+      "y": 198,
+      "w": 45,
+      "h": 29,
+      "size": "23px",
+      "weight": "400",
+      "color": "rgb(185, 195, 208)",
+      "letterSpacing": "normal",
+      "lineHeight": "29px"
+    },
+    "#narration": {
+      "x": 856,
+      "y": 243,
+      "w": 375,
+      "h": 33,
+      "size": "22px",
+      "weight": "400",
+      "color": "rgb(189, 199, 212)",
+      "letterSpacing": "-0.55px",
+      "lineHeight": "33px"
+    }
   }
 }

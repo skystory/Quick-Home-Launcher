@@ -2,6 +2,7 @@ package io.github.skystory.quickhomelauncher;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -43,9 +44,25 @@ final class HomeChooser {
         }.start();
     }
 
+    /** NEMESIS 설정 "기본 홈으로 사용"을 켜거나 껐다. */
+    static void applySetting(final boolean use) {
+        BootBoost.background("home", new Runnable() {
+            @Override public void run() { BootBoost.log("기본 홈", BootBoost.root(use ? "home-use" : "home-clear")); }
+        });
+    }
+
+    /** 다른 홈 앱을 설치하면 안드로이드가 선택을 지운다. 설정이 켜져 있고 정해진 홈이 없을 때만 다시 정한다. */
+    static void keepDefault(final Context context) {
+        BootBoost.background("home", new Runnable() {
+            @Override public void run() {
+                if (PackageSettings.on(PackageSettings.DEFAULT_HOME) && defaultHome(context) == null) BootBoost.log("기본 홈", BootBoost.root("home-use"));
+            }
+        });
+    }
+
     /** The package the home button opens without asking, or null when Android would ask. */
-    static String defaultHome(Activity activity) {
-        ResolveInfo r = activity.getPackageManager().resolveActivity(home(), PackageManager.MATCH_DEFAULT_ONLY);
+    static String defaultHome(Context context) {
+        ResolveInfo r = context.getPackageManager().resolveActivity(home(), PackageManager.MATCH_DEFAULT_ONLY);
         if (r == null || r.activityInfo == null) return null;
         String pkg = r.activityInfo.packageName;
         return "android".equals(pkg) ? null : pkg;   // "android" is the system's chooser

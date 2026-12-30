@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.skystory.quickhomelauncher" android:versionName="1.6.0" android:versionCode="160">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.skystory.quickhomelauncher" android:versionName="1.9.0" android:versionCode="190">
   <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="19"/>
   <uses-permission android:name="android.permission.BLUETOOTH"/>
   <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
@@ -20,6 +20,7 @@
         <action android:name="android.intent.action.BOOT_COMPLETED"/>
       </intent-filter>
     </receiver>
+    <receiver android:name="io.github.skystory.quickhomelauncher.PackageSettings$Changed" android:exported="false"/>
     <service android:name="io.github.skystory.quickhomelauncher.StartupNotice$Watch" android:exported="false"/>
   </application>
 </manifest>

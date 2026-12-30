@@ -3,16 +3,16 @@ package io.github.skystory.quickhomelauncher;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -24,7 +24,9 @@ import java.util.TreeMap;
  * 늦추면 안 되는 앱은 목록에 넣지 않고, 급하지 않은 것이 분명한 앱만 알아서 고른다. 나머지는 사용자가 고른다.
  */
 final class BootApps {
-    private static final String SEEN = "boot_apps_seen", ADDED = "boot_apps_added", REMOVED = "boot_apps_removed";
+    /** 앱의 files 폴더에 두는 목록. 한 줄에 "패키지|부팅 뒤 초|선택"이고 선택은 1(늦춤), 0(늦추지 않음), 빈칸(고른 적 없음).
+        업데이트할 때는 scripts/preserve-vehicle.sh 가 패키지 폴더로 옮겨 준다. */
+    static final String FILE_NAME = "boot-apps.txt";
     private static final int BOOT_SECONDS = 180, MAX_SLOW = 20;
 
     /** 이 말이 패키지 이름에 있으면 늦추지 않는다: 시스템, 전화·블루투스·폰 연결, 카메라·주차, 공조·차량 제어, 내비, 업데이트, 우리 패키지 */
@@ -47,6 +49,13 @@ final class BootApps {
         }
     }
 
+    /** 목록에 있는 앱 하나 */
+    static final class Known {
+        long startSeconds;
+        String choice;
+        Known(long startSeconds, String choice) { this.startSeconds = startSeconds; this.choice = choice; }
+    }
+
     static boolean isProtected(String packageName) { return packageName.indexOf('.') < 0 || contains(packageName, PROTECTED); }
     static boolean isCasual(String packageName) { return !isProtected(packageName) && contains(packageName, CASUAL); }
 
@@ -56,17 +65,57 @@ final class BootApps {
         return false;
     }
 
-    /** 늦출 앱: 알아서 고른 것과 사용자가 더한 것에서 사용자가 뺀 것을 뺀다. 이름순, 너무 많으면 앞에서부터 */
-    static List<String> slow(Set<String> seen, Set<String> added, Set<String> removed) {
+    /** 늦출 앱: 사용자가 고른 것과, 고른 적이 없으면 급하지 않은 것이 분명한 것. 이름순, 너무 많으면 앞에서부터 */
+    static List<String> slow(Map<String, Known> known) {
         List<String> names = new ArrayList<>();
-        for (String name : seen)
-            if (!isProtected(name) && !removed.contains(name) && (added.contains(name) || isCasual(name))) names.add(name);
+        for (Map.Entry<String, Known> app : known.entrySet())
+            if (app.getValue().choice.equals("1") || (app.getValue().choice.isEmpty() && isCasual(app.getKey()))) names.add(app.getKey());
         Collections.sort(names);
         return names.size() > MAX_SLOW ? new ArrayList<>(names.subList(0, MAX_SLOW)) : names;
     }
 
-    static List<String> slow(Context context) {
-        return slow(seen(context).keySet(), names(context, ADDED), names(context, REMOVED));
+    /** 보호 앱과 망가진 줄은 버린다. */
+    static Map<String, Known> parse(List<String> lines) {
+        Map<String, Known> known = new TreeMap<>();
+        for (String line : lines) {
+            String[] parts = line.split("[|]", -1);
+            if (parts.length != 3 || isProtected(parts[0]) || !parts[2].matches("[01]?")) continue;
+            try { known.put(parts[0], new Known(Long.parseLong(parts[1]), parts[2])); }
+            catch (NumberFormatException broken) { /* 망가진 줄 */ }
+        }
+        return known;
+    }
+
+    static String format(Map<String, Known> known) {
+        StringBuilder text = new StringBuilder();
+        for (Map.Entry<String, Known> app : known.entrySet())
+            text.append(app.getKey()).append('|').append(app.getValue().startSeconds).append('|').append(app.getValue().choice).append('\n');
+        return text.toString();
+    }
+
+    private static Map<String, Known> load(Context context) {
+        File file = new File(context.getFilesDir(), FILE_NAME);
+        String text = PerformanceStats.read((file.exists() ? file : new File(RootCommand.PACKAGE_DIR, FILE_NAME)).getPath(), false);
+        return parse(java.util.Arrays.asList(text.split("\n")));
+    }
+
+    private static boolean store(Context context, Map<String, Known> known) {
+        File file = new File(context.getFilesDir(), FILE_NAME), temporary = new File(context.getFilesDir(), FILE_NAME + ".tmp");
+        try (FileOutputStream output = new FileOutputStream(temporary)) {
+            output.write(format(known).getBytes("UTF-8"));
+            output.getFD().sync();
+        } catch (IOException failed) {
+            EventLog.error("부팅 앱 목록 저장", failed);
+            return false;
+        }
+        return temporary.renameTo(file);
+    }
+
+    /** 설정 화면에 보일 글. 앱 이름을 쉼표로 잇는다. */
+    static String summary(Context context) {
+        StringBuilder names = new StringBuilder();
+        for (App app : list(context)) if (app.slow) names.append(names.length() == 0 ? "" : ", ").append(app.label);
+        return names.length() == 0 ? "아직 고른 앱이 없습니다." : names.toString();
     }
 
     /** 지금 떠 있는 프로세스에서 부팅 때 뜬 앱을 찾아 목록에 더한다. 새로 찾은 앱의 이름을 돌려준다. */
@@ -88,23 +137,23 @@ final class BootApps {
             }
         }
 
-        Map<String, Long> seen = seen(context);
-        List<String> found = merge(seen, started, bootAware);
-        Set<String> stored = new HashSet<>();
-        for (Map.Entry<String, Long> app : seen.entrySet()) stored.add(app.getKey() + "|" + app.getValue());
-        settings(context).edit().putStringSet(SEEN, stored).commit();
+        Map<String, Known> known = load(context);
+        List<String> found = merge(known, started, bootAware);
+        store(context, known);
         return found;
     }
 
-    /** seen 에 이번 부팅에 뜬 앱을 더한다. 시각은 가장 이른 것을 남긴다(늦춘 부팅의 시각으로 덮지 않게). */
-    static List<String> merge(Map<String, Long> seen, Map<String, Long> started, Set<String> bootAware) {
+    /** 목록에 이번 부팅에 뜬 앱을 더한다. 시각은 가장 이른 것을 남긴다(늦춘 부팅의 시각으로 덮지 않게). */
+    static List<String> merge(Map<String, Known> known, Map<String, Long> started, Set<String> bootAware) {
         List<String> found = new ArrayList<>();
         for (Map.Entry<String, Long> app : started.entrySet()) {
             String name = app.getKey();
             if (app.getValue() > BOOT_SECONDS || !bootAware.contains(name) || isProtected(name)) continue;
-            Long before = seen.get(name);
-            if (before == null) found.add(name);
-            if (before == null || app.getValue() < before) seen.put(name, app.getValue());
+            Known before = known.get(name);
+            if (before == null) {
+                found.add(name);
+                known.put(name, new Known(app.getValue(), ""));
+            } else if (app.getValue() < before.startSeconds) before.startSeconds = app.getValue();
         }
         Collections.sort(found);
         return found;
@@ -113,13 +162,14 @@ final class BootApps {
     /** 고르는 화면에 보일 목록, 빨리 뜨는 순서 */
     static List<App> list(Context context) {
         PackageManager packages = context.getPackageManager();
-        List<String> slow = slow(context);
+        Map<String, Known> known = load(context);
+        List<String> slow = slow(known);
         List<App> apps = new ArrayList<>();
-        for (Map.Entry<String, Long> app : seen(context).entrySet()) {
+        for (Map.Entry<String, Known> app : known.entrySet()) {
             String label;
             try { label = String.valueOf(packages.getApplicationLabel(packages.getApplicationInfo(app.getKey(), 0))); }
             catch (PackageManager.NameNotFoundException removed) { continue; }
-            apps.add(new App(app.getKey(), label, app.getValue(), slow.contains(app.getKey())));
+            apps.add(new App(app.getKey(), label, app.getValue().startSeconds, slow.contains(app.getKey())));
         }
         Collections.sort(apps, new Comparator<App>() {
             @Override public int compare(App left, App right) {
@@ -129,23 +179,10 @@ final class BootApps {
         return apps;
     }
 
-    /** 사용자가 고른 결과. 다음에 새 앱을 찾아도 여기서 끈 앱은 다시 넣지 않는다. */
-    static void choose(Context context, Set<String> chosen) {
-        Set<String> added = new LinkedHashSet<>(chosen), removed = new LinkedHashSet<>(seen(context).keySet());
-        removed.removeAll(chosen);
-        settings(context).edit().putStringSet(ADDED, added).putStringSet(REMOVED, removed).commit();
+    /** 사용자가 고른 결과. 화면에 있던 앱은 모두 고른 것으로 적어, 다음에 새 앱을 찾아도 여기서 끈 앱은 다시 넣지 않는다. */
+    static synchronized boolean choose(Context context, Set<String> chosen) {
+        Map<String, Known> known = load(context);
+        for (Map.Entry<String, Known> app : known.entrySet()) app.getValue().choice = chosen.contains(app.getKey()) ? "1" : "0";
+        return store(context, known);
     }
-
-    private static Map<String, Long> seen(Context context) {
-        Map<String, Long> seen = new TreeMap<>();
-        for (String line : names(context, SEEN)) {
-            int bar = line.lastIndexOf('|');
-            try { if (bar > 0 && !isProtected(line.substring(0, bar))) seen.put(line.substring(0, bar), Long.parseLong(line.substring(bar + 1))); }
-            catch (NumberFormatException broken) { /* 망가진 줄은 버린다 */ }
-        }
-        return seen;
-    }
-
-    private static Set<String> names(Context context, String key) { return settings(context).getStringSet(key, Collections.<String>emptySet()); }
-    private static SharedPreferences settings(Context context) { return context.getSharedPreferences("home_ui", Context.MODE_PRIVATE); }
 }

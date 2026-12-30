@@ -23,7 +23,17 @@ final class BootBoostCheck {
             for (String receiver : new String[]{NAVI, WEATHER, BLUETOOTH, BT_SETTINGS, SPORTS}) states.put(receiver, 0);
             for (String receiver : BootBoostRoot.QUIET_RECEIVERS) states.put(receiver, 0);
         }
-        FakeCar config(String... lines) { files.put(BootBoostRoot.CONFIG, Arrays.asList(lines)); return this; }
+        /** bluetooth, slow=패키지 */
+        FakeCar config(String... lines) {
+            List<String> settings = new ArrayList<>(Arrays.asList("# 주석", "default-home=1")), apps = new ArrayList<>();
+            for (String line : lines) if (line.startsWith("slow=")) apps.add(line.substring(5) + "|30|1");
+            settings.add("boot-bluetooth=" + (Arrays.asList(lines).contains("bluetooth") ? 1 : 0));
+            settings.add("boot-slow=" + (apps.isEmpty() ? 0 : 1));
+            files.put(BootBoostRoot.SETTINGS, settings);
+            files.put(BootBoostRoot.APPS, apps);
+            return this;
+        }
+        FakeCar quiet(String value) { now = 100000; files.put(BootBoostRoot.SETTINGS, Arrays.asList("boot-quiet=" + value)); return this; }
         /** 전원이 꺼졌다 켜진 다음 부팅. /dev 는 비워지고 저장된 상태는 남는다 */
         void reboot() { now = 10000; cutAt = Long.MAX_VALUE; events.clear(); files.remove(BootBoostRoot.BOOT_MARK); files.remove(BootBoostRoot.DRIVER_MARK); }
         public long sinceBootMs() { return now; }
@@ -140,10 +150,19 @@ final class BootBoostCheck {
         car = new FakeCar().config("slow=com.hkmc.telematics.Weather"); car.cutAt = 50000;
         try { BootBoostRoot.run("boot", car); check(false, "전원 끊김"); } catch (InterruptedException cut) { /* 예상한 중단 */ }
         check(car.states.get(WEATHER) == 2 && car.exists(BootBoostRoot.SLOW_RECORD), "꺼 둔 채 전원이 끊김");
-        car.files.remove(BootBoostRoot.CONFIG);
+        car.files.remove(BootBoostRoot.SETTINGS);
         car.reboot();
         BootBoostRoot.run("boot", car);
         check(car.allRestored() && car.events.toString().contains("보냄 com.hkmc.telematics.Weather@90"), "다음 부팅에 설정이 꺼져 있어도 되돌림 " + car.events);
+
+        car = new FakeCar().config("slow=com.hkmc.telematics.Weather");
+        car.files.put(BootBoostRoot.APPS_BEFORE_UPDATE, car.files.remove(BootBoostRoot.APPS));
+        BootBoostRoot.run("boot", car);
+        check(car.events.toString().contains("보냄 com.hkmc.telematics.Weather@90"), "업데이트 직후에는 옮겨 둔 목록을 씀");
+        car = new FakeCar().config("slow=com.hkmc.telematics.Weather");
+        car.files.put(BootBoostRoot.SETTINGS, Arrays.asList("boot-slow=0"));
+        BootBoostRoot.run("boot", car);
+        check(car.events.isEmpty(), "목록이 있어도 꺼져 있으면 하지 않음");
 
         car = new FakeCar(); car.now = 200000; car.states.put(WEATHER, 2); car.files.put(BootBoostRoot.SLOW_RECORD, Arrays.asList(WEATHER + "=0", "망가진 줄"));
         check(BootBoostRoot.run("report", car).contains("남은 앱") && car.allRestored() && !car.exists(BootBoostRoot.SLOW_RECORD), "서비스가 죽었으면 확인할 때 되돌림");
@@ -152,27 +171,36 @@ final class BootBoostCheck {
     }
 
     private static void quiet() throws Exception {
-        FakeCar car = new FakeCar(); car.now = 100000;
-        String first = BootBoostRoot.QUIET_RECEIVERS[0], second = BootBoostRoot.QUIET_RECEIVERS[1], third = BootBoostRoot.QUIET_RECEIVERS[2];
-        car.states.remove(first); car.states.put(second, 3);
-        check(BootBoostRoot.run("quiet-on", car).startsWith("done 3개"), "있는 것 가운데 켜진 것만");
-        check(car.lines(BootBoostRoot.QUIET_RECORD).size() == 3 && !car.lines(BootBoostRoot.QUIET_RECORD).contains(second), "우리가 끈 것만 적음");
-        check(BootBoostRoot.run("quiet-on", car).startsWith("done 0개") && car.lines(BootBoostRoot.QUIET_RECORD).size() == 3, "다시 해도 기록 유지");
-        check(BootBoostRoot.run("quiet-off", car).startsWith("done 3개") && car.states.get(second) == 3 && car.states.get(third) == 0, "우리가 끈 것만 되돌림");
-        check(!car.exists(BootBoostRoot.QUIET_RECORD) && BootBoostRoot.run("quiet-off", car).startsWith("done 0개"), "기록이 없으면 할 일 없음");
+        String all = "settingscommon,settings,soundsettings,buttonsettings,generalsettings";
+        String common = BootBoostRoot.QUIET_RECEIVERS[0], settings = BootBoostRoot.QUIET_RECEIVERS[1], sound = BootBoostRoot.QUIET_RECEIVERS[2];
+        for (String receiver : BootBoostRoot.QUIET_RECEIVERS) check(all.contains(BootBoostRoot.quietName(receiver)), "설정의 선택 값 " + receiver);
 
-        car = new FakeCar(); car.now = 100000; car.refuses = "com.android.settings/";
-        check(BootBoostRoot.run("quiet-on", car).startsWith("fail 4개"), "일부 실패");
-        car.refuses = "com.android.soundsettings/";
-        check(BootBoostRoot.run("quiet-off", car).startsWith("fail 3개") && car.lines(BootBoostRoot.QUIET_RECORD).equals(Arrays.asList(third)), "되돌리지 못한 것은 기록에 남김");
+        FakeCar car = new FakeCar().quiet("soundsettings");
+        check(BootBoostRoot.run("quiet", car).equals("done 1개를 쉬게 하고 0개를 되돌림"), "고른 것만");
+        check(car.states.get(sound) == 2 && car.states.get(settings) == 0 && car.lines(BootBoostRoot.QUIET_RECORD).equals(Arrays.asList(sound)), "끈 것만 적음");
+        car.quiet("settings,buttonsettings");
+        check(BootBoostRoot.run("quiet", car).equals("done 2개를 쉬게 하고 1개를 되돌림"), "고른 것이 바뀜");
+        check(car.states.get(sound) == 0 && car.states.get(settings) == 2 && car.lines(BootBoostRoot.QUIET_RECORD).size() == 2, "바뀐 것만 손댐");
+        check(BootBoostRoot.run("quiet", car).equals("done 0개를 쉬게 하고 0개를 되돌림") && car.lines(BootBoostRoot.QUIET_RECORD).size() == 2, "다시 해도 기록 유지");
+        car.quiet("");
+        check(BootBoostRoot.run("quiet", car).startsWith("done 0개를 쉬게 하고 2개") && car.allRestored() && !car.exists(BootBoostRoot.QUIET_RECORD), "모두 끔");
+
+        car = new FakeCar().quiet(all); car.states.remove(common); car.states.put(settings, 3);
+        check(BootBoostRoot.run("quiet", car).startsWith("done 3개"), "없는 앱과 원래 꺼진 앱은 건너뜀");
+        check(!car.lines(BootBoostRoot.QUIET_RECORD).contains(settings), "원래 꺼진 것은 적지 않음");
+        car.quiet(""); BootBoostRoot.run("quiet", car);
+        check(car.states.get(settings) == 3 && car.states.get(sound) == 0, "우리가 끈 것만 되돌림");
+
+        car = new FakeCar().quiet(all); car.refuses = "com.android.settings/";
+        check(BootBoostRoot.run("quiet", car).startsWith("fail 4개"), "일부 실패");
+        car.quiet(""); car.refuses = "com.android.soundsettings/";
+        check(BootBoostRoot.run("quiet", car).startsWith("fail") && car.lines(BootBoostRoot.QUIET_RECORD).equals(Arrays.asList(sound)), "되돌리지 못한 것은 기록에 남김");
         car.refuses = "";
-        car.states.put(WEATHER, 2); car.files.put(BootBoostRoot.SLOW_RECORD, Arrays.asList(WEATHER + "=0"));
-        check(BootBoostRoot.run("restore", car).startsWith("done") && car.allRestored() && !car.exists(BootBoostRoot.SLOW_RECORD), "제거할 때 모두 되돌림");
-        car = new FakeCar(); car.files.put(BootBoostRoot.QUIET_RECORD, Arrays.asList("com.evil/.Receiver", "쓰레기")); car.states.put("com.evil/.Receiver", 2); car.now = 100000;
-        BootBoostRoot.run("quiet-off", car);
+        car.quiet(all); car.states.put(WEATHER, 2); car.files.put(BootBoostRoot.SLOW_RECORD, Arrays.asList(WEATHER + "=0"));
+        check(BootBoostRoot.run("restore", car).startsWith("done") && car.allRestored() && !car.exists(BootBoostRoot.SLOW_RECORD), "제거할 때는 설정과 상관없이 모두 되돌림");
+        car = new FakeCar().quiet(""); car.files.put(BootBoostRoot.QUIET_RECORD, Arrays.asList("com.evil/.Receiver", "쓰레기")); car.states.put("com.evil/.Receiver", 2);
+        BootBoostRoot.run("quiet", car);
         check(car.states.get("com.evil/.Receiver") == 2, "모르는 이름은 건드리지 않음");
-        car = new FakeCar(); car.states.clear();
-        check(BootBoostRoot.run("quiet-on", car).startsWith("skip"), "해당 앱이 없는 차");
     }
 
     private static Set<String> set(String... names) { return new TreeSet<>(Arrays.asList(names)); }
@@ -189,18 +217,21 @@ final class BootBoostCheck {
         for (String name : new String[]{"com.Kakaoi", "com.android.themesettings", "com.android.soundsettings", "com.hkmc.av.app.radioge", "com.daudio.av.app.usbmusic", "com.hkmc.av.app.mediagate"})
             check(!BootApps.isProtected(name) && !BootApps.isCasual(name), "사용자가 고름 " + name);
 
-        Map<String, Long> seen = new TreeMap<>(), started = new HashMap<>();
+        Map<String, BootApps.Known> known = BootApps.parse(Arrays.asList("com.a|5|", "", "망가진 줄", "com.b|x|1", "com.c|7|2", "com.mnsoft.navi|9|1", "com.d|8|0"));
+        check(BootApps.format(known).equals("com.a|5|\ncom.d|8|0\n"), "망가진 줄과 보호 앱은 버림 " + BootApps.format(known));
+
+        known = new TreeMap<>();
+        Map<String, Long> started = new HashMap<>();
         started.put("com.hkmc.telematics.Weather", 84L); started.put("com.Kakaoi", 21L); started.put("com.mnsoft.navi", 19L);
         started.put("com.hkmc.telematics.Sports", 400L); started.put("com.daudio.app.voicememo", 59L);
         Set<String> bootAware = set("com.hkmc.telematics.Weather", "com.Kakaoi", "com.mnsoft.navi", "com.hkmc.telematics.Sports");
-        check(BootApps.merge(seen, started, bootAware).equals(Arrays.asList("com.Kakaoi", "com.hkmc.telematics.Weather")), "부팅 때 떴고 알림을 받는 앱만");
+        check(BootApps.merge(known, started, bootAware).equals(Arrays.asList("com.Kakaoi", "com.hkmc.telematics.Weather")), "부팅 때 떴고 알림을 받는 앱만");
         started.put("com.hkmc.telematics.Weather", 91L); started.put("com.Kakaoi", 20L);
-        check(BootApps.merge(seen, started, bootAware).isEmpty() && seen.get("com.hkmc.telematics.Weather") == 84L && seen.get("com.Kakaoi") == 20L, "가장 이른 시각을 유지");
-        check(BootApps.slow(seen.keySet(), set(), set()).equals(Arrays.asList("com.hkmc.telematics.Weather")), "기본으로 고름");
-        check(BootApps.slow(seen.keySet(), set("com.Kakaoi"), set("com.hkmc.telematics.Weather")).equals(Arrays.asList("com.Kakaoi")), "사용자 선택이 우선");
-        check(BootApps.slow(set("com.mnsoft.navi"), set("com.mnsoft.navi"), set()).isEmpty(), "보호 앱은 골라져 있어도 늦추지 않음");
-        Set<String> many = new TreeSet<>();
-        for (int i = 0; i < 30; i++) many.add("com.game.a" + i);
-        check(BootApps.slow(many, set(), set()).size() == 20, "너무 많이 늦추지 않음");
+        check(BootApps.merge(known, started, bootAware).isEmpty() && BootApps.format(known).equals("com.Kakaoi|20|\ncom.hkmc.telematics.Weather|84|\n"), "가장 이른 시각을 유지");
+        check(BootApps.slow(known).equals(Arrays.asList("com.hkmc.telematics.Weather")), "기본으로 고름");
+        known.get("com.Kakaoi").choice = "1"; known.get("com.hkmc.telematics.Weather").choice = "0";
+        check(BootApps.slow(BootApps.parse(Arrays.asList(BootApps.format(known).split("\n")))).equals(Arrays.asList("com.Kakaoi")), "저장했다 읽어도 사용자 선택이 우선");
+        for (int i = 0; i < 30; i++) known.put("com.game.a" + i, new BootApps.Known(30, ""));
+        check(BootApps.slow(known).size() == 20, "너무 많이 늦추지 않음");
     }
 }

@@ -74,6 +74,12 @@ final class FaceLayout {
         catch (JSONException e) { throw new IllegalStateException("Missing empty profile layout " + key,e); }
     }
 
+    /** 차 없이 풍경만 보일 때의 날씨 자리 */
+    Box withoutCar(String key) {
+        try { return new Box(specs.getJSONObject("withoutCar").getJSONObject(key)); }
+        catch (JSONException e) { throw new IllegalStateException("Missing layout without car " + key,e); }
+    }
+
     Box box(String key) {
         try { return new Box(specs.getJSONObject(key)); }
         catch (JSONException e) { throw new IllegalStateException("Missing layout entry " + key,e); }

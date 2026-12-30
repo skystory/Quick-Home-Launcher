@@ -48,6 +48,8 @@ def check_image_trim(run, prepare, root):
     assert trim_with('sonata_dn8|sonata_dn8_dnh_a\nforest-glass\n') == dn8
     assert trim_with('sonata_dn8|sonata_dn8_dnh_a\nk3_bdpe_gt_b\n') == dn8 | names('k3_bdpe_gt')
     assert trim_with('sonata_dn8|sonata_dn8_dnh_a\nk3_bdpe_gt-auto\n') == dn8 | names('k3_bdpe_gt')
+    assert trim_with('sonata_dn8|sonata_dn8_dnh_a\nk3_bdpe_gt-auto\n1-3-4\nwinter_noon_2\n') == dn8 | names('k3_bdpe_gt')
+    assert trim_with('sonata_dn8|sonata_dn8_dnh_a\n\n1-3-4\n\n') == dn8
     assert trim_with('k5_dl3|dl3_2023_hev_a\n') == shared.union(*(names('dl3_2023_' + trim) for trim in ('hev', 'gas', 'turbo')))
     assert trim_with('|\n') == everything
     assert trim_with('unknown_model|x_a\n') == everything
@@ -67,6 +69,7 @@ def main():
         prepare = prepare.replace('db=/data/nemesis/packages.db', 'db="$TEST_ROOT/packages.db"')
         preserve = (ROOT / 'package/scripts/preserve-vehicle.sh').read_text()
         preserve = preserve.replace('stage=/data/local/tmp/nemesis/stage/Quick-Home-Launcher', 'stage="$TEST_ROOT/stage"')
+        preserve = preserve.replace('apps=${APPS_FILE:-/data/data/io.github.skystory.quickhomelauncher/files/boot-apps.txt}', 'apps="$TEST_ROOT/boot-apps.txt"')
         preserve = preserve.replace('prefs=/data/data/io.github.skystory.quickhomelauncher/shared_prefs/home_ui.xml', 'prefs="$TEST_ROOT/home_ui.xml"')
         (stage / 'scripts').mkdir()
         (stage / 'scripts/identify-vehicle.sh').write_text(prepare)
@@ -97,7 +100,22 @@ def main():
         run(preserve, installed)
         run(prepare, stage)
         assert reads() == 1 and (stage / 'vehicle').read_text().splitlines() == [
-            'k5_dl3|dl3_2023_hev-auto', 'forest-glass']
+            'k5_dl3|dl3_2023_hev-auto', 'forest-glass', '', '']
+        # 업데이트해도 자동 배경 설정과 고정한 풍경이 남는다. 순서가 바뀌거나 이상한 값이 섞여도 자리는 그대로다
+        (root / 'home_ui.xml').write_text('<map>\n    <int name="scene_moment" value="13" />\n    <string name="scene">winter_noon_2</string>\n'
+                                          '    <set name="boot_apps_seen">\n        <string>com.a|3</string>\n    </set>\n'
+                                          '    <string name="scene_options">1-3-4</string>\n    <string name="wallpaper">dl3_2023_hev-auto</string>\n</map>\n')
+        run(preserve, installed)
+        run(prepare, stage)
+        assert (stage / 'vehicle').read_text().splitlines() == ['k5_dl3|dl3_2023_hev-auto', 'dl3_2023_hev-auto', '1-3-4', 'winter_noon_2']
+        (root / 'home_ui.xml').write_text('<map>\n    <string name="scene_options">1-0-0</string>\n    <string name="scene">$(x)</string>\n</map>\n')
+        run(preserve, installed)
+        run(prepare, stage)
+        assert (stage / 'vehicle').read_text().splitlines() == ['k5_dl3|dl3_2023_hev-auto', '', '1-0-0', '']
+        assert not (stage / 'boot-apps.txt').exists()
+        (root / 'boot-apps.txt').write_text('com.a|5|1\n')
+        run(preserve, installed)
+        assert (stage / 'boot-apps.txt').read_text() == 'com.a|5|1\n'
         (stage / 'vehicle').unlink()
         run(prepare, stage)
         assert reads() == 1 and (stage / 'vehicle').read_text().strip() == '|'

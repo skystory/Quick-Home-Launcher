@@ -31,6 +31,17 @@ public final class SystemInfoCheck {
     }
 
     public static void main(String[] args) throws Exception {
+        String settings = "# Quick-Home-Launcher: written by NEMESIS\n#changed system-info\nsystem-info=0\nother=a=b\n";
+        expect(PackageSettings.value(settings, "system-info").equals("0"), "NEMESIS 설정 값");
+        expect(PackageSettings.value(settings, "other").equals("a=b"), "값에 = 가 있음");
+        expect(PackageSettings.value(settings, "system").isEmpty(), "비슷한 이름");
+        expect(PackageSettings.value("", "system-info").isEmpty() && PackageSettings.value(null, "system-info").isEmpty(), "파일 없음(옛 NEMESIS)");
+        expect(PackageSettings.words("").isEmpty() && PackageSettings.words("a,b").size() == 2, "여러 개 고르는 설정");
+        expect(PackageSettings.infoText("a 'b'\n c\\d").equals("a b c d"), "명령에 넣을 수 없는 글자");
+        StringBuilder longText = new StringBuilder();
+        for (int i = 0; i < 400; i++) longText.append('가');
+        expect(RootCommand.fits("/system/xbin/nemesis setting set --quiet Quick-Home-Launcher boot-slow-list '" + PackageSettings.infoText(longText.toString()) + "'"), "긴 안내 글도 명령 하나에 들어감");
+
         ProcessUsage.Entry entry = ProcessUsage.parseStat(stat(77, "a (b) c", 300, 50, 4200, 2560));
         expect(entry.pid == 77 && entry.name.equals("a (b) c") && entry.cpuTicks == 350, "괄호·공백이 든 이름");
         expect(entry.startSeconds() == 42 && entry.memoryKb == 10240, "시작 시각과 메모리");

@@ -30,6 +30,8 @@ import java.util.Set;
 final class WallpaperMenu {
     interface Listener {
         void apply(Wallpaper wallpaper);
+        /** 자동 배경 설정이 바뀌었다. again: 다른 풍경으로 바꾼다 */
+        void applySceneOptions(boolean again);
         void applyClock(boolean use24Hour);
         void chooseHome();
         void saveLog();
@@ -57,9 +59,9 @@ final class WallpaperMenu {
         this.listener = listener;
         Point size = new Point();
         context.getWindowManager().getDefaultDisplay().getRealSize(size);
-        // 메뉴는 일곱 줄이고 배율 1에서 587px 이다.
+        // 메뉴는 여섯 줄이고 배율 1에서 523px 이다.
         // 여유를 두고 줄여 높이 456px 화면에도 들어가게 한다.
-        this.scale = Math.min(Math.max(0.85f, scale), Math.min(size.x / 730f, size.y / 610f));
+        this.scale = Math.min(Math.max(0.85f, scale), Math.min(size.x / 730f, size.y / 546f));
     }
 
     void show(final Wallpaper selected, final boolean use24Hour, final boolean stockAp, final boolean safetyAuto) {
@@ -102,16 +104,6 @@ final class WallpaperMenu {
         panel.addView(safety, safetyRow);
         safety.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { chooseSafetyNotice(safetyAuto, dialog); }
-        });
-        // 부팅 직후 폰 연결을 앞당기는 실험 기능
-        TextView boost = button("부팅 빠르게 (실험)", false);
-        boost.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
-        boost.setPadding(px(18), 0, px(18), 0);
-        LinearLayout.LayoutParams boostRow = new LinearLayout.LayoutParams(MATCH, px(56));
-        boostRow.topMargin = px(8);
-        panel.addView(boost, boostRow);
-        boost.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) { chooseBootBoost(dialog); }
         });
         // 홈 버튼이 열 앱을 다시 고른다
         TextView home = button("기본 홈 다시 선택", false);
@@ -216,36 +208,8 @@ final class WallpaperMenu {
         present(dialog, 412);
     }
 
-    private void chooseBootBoost(final Dialog menu) {
-        final Dialog dialog = newDialog("부팅 빠르게 (실험)");
-        LinearLayout panel = panel(dialog, "부팅 빠르게 (실험)");
-        final CheckBox bluetooth = checkOption(panel, "블루투스 먼저 깨우기",
-                "블루투스 앱이 차례를 기다리지 않게 합니다. 폰 연결이나 통화가 이상하면 끄세요.", BootBoost.bluetoothFirst(context));
-        final CheckBox slow = checkOption(panel, "덜 급한 앱 천천히 시작",
-                "부팅 때 뜨는 앱을 찾아 급하지 않은 앱은 90초 뒤에 시작합니다.", BootBoost.slowApps(context));
-        TextView pick = button("천천히 시작할 앱 고르기  ›", false);
-        LinearLayout.LayoutParams pickRow = new LinearLayout.LayoutParams(MATCH, px(48));
-        pickRow.topMargin = px(6);
-        panel.addView(pick, pickRow);
-        pick.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) { loadSlowApps(); }
-        });
-        final CheckBox quiet = checkOption(panel, "덜 급한 앱 쉬게 하기",
-                "설정 앱 5개가 검색 목록을 만들지 않습니다. 설정 검색 결과가 비거나 예전 것일 수 있습니다.", BootBoost.quietApps(context));
-        actions(panel, dialog, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                dialog.dismiss();
-                menu.dismiss();
-                BootBoost.save(context.getApplicationContext(), bluetooth.isChecked(), quiet.isChecked(), slow.isChecked(), new BootBoost.Listener() {
-                    @Override public void onResult(String message) { Toast.makeText(context.getApplicationContext(), message, Toast.LENGTH_LONG).show(); }
-                });
-            }
-        });
-        present(dialog, 640);
-    }
-
-    /** 프로세스와 앱 이름을 읽는 동안 화면이 멈추지 않게 뒤에서 읽고 연다. */
-    private void loadSlowApps() {
+    /** NEMESIS 설정의 "천천히 시작할 앱 고르기". 프로세스와 앱 이름을 읽는 동안 화면이 멈추지 않게 뒤에서 읽고 연다. */
+    void showSlowApps() {
         new Thread("quick-home-boot-apps") {
             @Override public void run() {
                 BootApps.remember(context.getApplicationContext());
@@ -289,6 +253,18 @@ final class WallpaperMenu {
 
     /** 체크 상자와 그 아래 설명 */
     private CheckBox checkOption(LinearLayout panel, String label, String description, boolean checked) {
+        CheckBox option = checkBox(label, checked);
+        LinearLayout.LayoutParams row = new LinearLayout.LayoutParams(MATCH, px(50));
+        row.topMargin = px(8);
+        panel.addView(option, row);
+        TextView detail = text(description, 16, regular);
+        detail.setSingleLine(false);
+        detail.setPadding(px(12), px(4), px(12), 0);
+        panel.addView(detail, new LinearLayout.LayoutParams(MATCH, WRAP));
+        return option;
+    }
+
+    private CheckBox checkBox(String label, boolean checked) {
         CheckBox option = new CheckBox(context);
         option.setText(label);
         option.setSingleLine(true);
@@ -299,13 +275,6 @@ final class WallpaperMenu {
         option.setPadding(px(12), 0, px(12), 0);
         option.setBackground(control(SURFACE, EDGE, 7));
         option.setChecked(checked);
-        LinearLayout.LayoutParams row = new LinearLayout.LayoutParams(MATCH, px(50));
-        row.topMargin = px(8);
-        panel.addView(option, row);
-        TextView detail = text(description, 16, regular);
-        detail.setSingleLine(false);
-        detail.setPadding(px(12), px(4), px(12), 0);
-        panel.addView(detail, new LinearLayout.LayoutParams(MATCH, WRAP));
         return option;
     }
 
@@ -357,10 +326,28 @@ final class WallpaperMenu {
         empty.setGravity(Gravity.CENTER);
         body.addView(empty, new LinearLayout.LayoutParams(MATCH, px(100)));
         final TextView apply = button("적용", true);
-        LinearLayout.LayoutParams footer = new LinearLayout.LayoutParams(px(118), px(44));
-        footer.gravity = Gravity.RIGHT;
-        footer.topMargin = px(8);
-        body.addView(apply, footer);
+        LinearLayout footer = new LinearLayout(context);
+        LinearLayout.LayoutParams footerRow = new LinearLayout.LayoutParams(MATCH, px(48));
+        footerRow.topMargin = px(10);
+        body.addView(footer, footerRow);
+        // 자동 배경에만 쓰는 설정. 체크하면 바로 적용해 뒤에 보이는 화면으로 확인할 수 있다
+        CheckBox hideCar = checkBox("차량 이미지 제외", SceneOptions.load(context).hideCar);
+        footer.addView(hideCar, new LinearLayout.LayoutParams(px(232), MATCH));
+        hideCar.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(android.widget.CompoundButton box, boolean checked) {
+                SceneOptions before = SceneOptions.load(context);
+                applySceneOptions(new SceneOptions(checked, before.range, before.when), false);
+            }
+        });
+        TextView random = button("무작위 설정  ›", false);
+        LinearLayout.LayoutParams randomColumn = new LinearLayout.LayoutParams(px(176), MATCH);
+        randomColumn.leftMargin = px(9);
+        footer.addView(random, randomColumn);
+        random.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { chooseRandom(); }
+        });
+        footer.addView(new View(context), new LinearLayout.LayoutParams(0, MATCH, 1f));
+        footer.addView(apply, new LinearLayout.LayoutParams(px(118), MATCH));
         class Directory extends android.widget.BaseAdapter {
             Wallpaper folder, pending;
             java.util.List<Wallpaper> items;
@@ -441,6 +428,69 @@ final class WallpaperMenu {
         });
         present(dialog, 678);
     }
+
+    /** 자동 배경의 풍경을 어디에서 언제 고를지 */
+    private void chooseRandom() {
+        final SceneOptions before = SceneOptions.load(context);
+        final Dialog dialog = newDialog("무작위 설정");
+        LinearLayout panel = panel(dialog, "무작위 설정");
+        LinearLayout columns = new LinearLayout(context);
+        panel.addView(columns, new LinearLayout.LayoutParams(MATCH, WRAP));
+        LinearLayout rangeColumn = column(columns, "어떤 풍경에서 고를까요", 0);
+        LinearLayout whenColumn = column(columns, "언제 바꿀까요", px(12));
+        final RadioGroup ranges = radios(rangeColumn, SceneOptions.RANGE_LABELS, before.range);
+        final RadioGroup times = radios(whenColumn, SceneOptions.WHEN_LABELS, before.when);
+        TextView another = button("지금 다른 풍경 보기", false);
+        LinearLayout.LayoutParams anotherRow = new LinearLayout.LayoutParams(MATCH, px(48));
+        anotherRow.topMargin = px(6);
+        rangeColumn.addView(another, anotherRow);
+        another.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { listener.applySceneOptions(true); }
+        });
+        TextView note = text("자동은 런처가 시작될 때, 시간대(아침·점심·저녁·밤)가 바뀔 때, 3시간 넘게 지나 홈을 다시 열 때 바꿉니다.", 16, regular);
+        note.setSingleLine(false);
+        LinearLayout.LayoutParams noteRow = new LinearLayout.LayoutParams(MATCH, WRAP);
+        noteRow.topMargin = px(10);
+        panel.addView(note, noteRow);
+        actions(panel, dialog, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                dialog.dismiss();
+                SceneOptions chosen = new SceneOptions(SceneOptions.load(context).hideCar, checkedIndex(ranges), checkedIndex(times));
+                applySceneOptions(chosen, chosen.range != before.range);
+            }
+        });
+        present(dialog, 678);
+    }
+
+    private void applySceneOptions(SceneOptions options, boolean again) {
+        if (options.save(context)) listener.applySceneOptions(again);
+        else Toast.makeText(context, "배경 설정을 저장할 수 없습니다.", Toast.LENGTH_SHORT).show();
+    }
+
+    private LinearLayout column(LinearLayout columns, String title, int leftMargin) {
+        LinearLayout column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(0, WRAP, 1f);
+        place.leftMargin = leftMargin;
+        columns.addView(column, place);
+        column.addView(text(title, 18, semibold), new LinearLayout.LayoutParams(MATCH, px(28)));
+        return column;
+    }
+
+    private RadioGroup radios(LinearLayout column, String[] labels, int selected) {
+        RadioGroup group = new RadioGroup(context);
+        for (int i = 0; i < labels.length; i++) {
+            RadioButton option = clockOption(labels[i]);
+            RadioGroup.LayoutParams row = new RadioGroup.LayoutParams(MATCH, px(48));
+            row.topMargin = i == 0 ? 0 : px(6);
+            group.addView(option, row);
+            if (i == selected) group.check(option.getId());
+        }
+        column.addView(group, new LinearLayout.LayoutParams(MATCH, WRAP));
+        return group;
+    }
+
+    private static int checkedIndex(RadioGroup group) { return group.indexOfChild(group.findViewById(group.getCheckedRadioButtonId())); }
 
     private void actions(LinearLayout panel, final Dialog dialog, View.OnClickListener confirm) {
         LinearLayout footer = new LinearLayout(context);

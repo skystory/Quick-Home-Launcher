@@ -174,7 +174,19 @@ final class Wallpaper {
     private static SharedPreferences settings(Context context) {
         return context.getSharedPreferences("home_ui", Context.MODE_PRIVATE);
     }
-    private static String[] vehicleSelection() {
+
+    private static String[] restored;
+    /** 업데이트하기 전의 자동 배경 설정과 풍경. 없으면 빈 문자열 */
+    static String restoredSceneOptions() { return vehicleSelection()[3]; }
+    static String restoredScene() { return vehicleSelection()[4]; }
+
+    /** 설치 훅이 적어 둔 vehicle 파일: 모델과 기본 배경, 이어서 한 줄씩 업데이트 전의 배경·자동 배경 설정·풍경 */
+    private static synchronized String[] vehicleSelection() {
+        if (restored == null) restored = readVehicle();
+        return restored;
+    }
+
+    private static String[] readVehicle() {
         // The installer writes resolved catalog IDs once. The launcher never queries firmware.
         try {
             BufferedReader reader = new BufferedReader(new java.io.FileReader("/data/nemesis/apps/Quick-Home-Launcher/vehicle"));
@@ -182,10 +194,15 @@ final class Wallpaper {
                 String line = reader.readLine();
                 if (line != null) {
                     String[] parts = line.split("[|]", -1);
-                    if (parts.length == 2) return new String[]{parts[0], parts[1], reader.readLine()};
+                    if (parts.length == 2) return new String[]{parts[0], parts[1], next(reader), next(reader), next(reader)};
                 }
             } finally { reader.close(); }
         } catch (IOException unavailable) { /* Existing installation or unrecognized vehicle. */ }
-        return new String[]{"", "", ""};
+        return new String[]{"", "", "", "", ""};
+    }
+
+    private static String next(BufferedReader reader) throws IOException {
+        String line = reader.readLine();
+        return line == null ? "" : line.trim();
     }
 }

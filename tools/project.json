@@ -1,0 +1,105 @@
+{
+  "name": "Quick-Home-Launcher",
+  "displayName": "Quick-Home-Launcher",
+  "repository": "skystory/Quick-Home-Launcher",
+  "version": {
+    "files": [
+      {
+        "path": "package/NEMESIS.data",
+        "namePattern": "(?m)^package-version=([0-9.]+)"
+      },
+      {
+        "path": "app/AndroidManifest.xml",
+        "namePattern": "android:versionName=\"([^\"]+)\"",
+        "codePattern": "android:versionCode=\"(\\d+)\""
+      }
+    ],
+    "previousPaths": [],
+    "format": "^\\d+\\.\\d+\\.\\d+$",
+    "example": "1.2.3",
+    "codeRule": "digits"
+  },
+  "build": {
+    "type": "nemesis",
+    "signingKeys": [
+      "app/release.keystore"
+    ],
+    "sourcePaths": [
+      "package",
+      "app"
+    ],
+    "app": {
+      "manifest": "app/AndroidManifest.xml",
+      "sources": "app/src",
+      "resources": "app/res",
+      "assets": "app/assets",
+      "resourceExclude": [
+        "drawable-nodpi/wallpaper_*.webp"
+      ],
+      "resourceKeep": [
+        "drawable-nodpi/wallpaper_horizon.webp",
+        "drawable-nodpi/wallpaper_horizon_thumb.webp"
+      ],
+      "output": "app/out/QuickHomeLauncher.apk",
+      "keystore": "app/release.keystore",
+      "keyAlias": "quickhomelauncher",
+      "keystorePassword": "quickhomelauncher"
+    },
+    "tests": {
+      "javaSources": [
+        "app/src/**/*.java",
+        "tests/java/*.java"
+      ],
+      "javaClasses": [
+        "io.github.skystory.quickhomelauncher.ApStatusCheck",
+        "io.github.skystory.quickhomelauncher.AutoSceneCheck",
+        "io.github.skystory.quickhomelauncher.BootBoostCheck",
+        "io.github.skystory.quickhomelauncher.BriefingCheck",
+        "io.github.skystory.quickhomelauncher.ClockFormatCheck",
+        "io.github.skystory.quickhomelauncher.EventLogCheck",
+        "io.github.skystory.quickhomelauncher.GreetingCheck",
+        "io.github.skystory.quickhomelauncher.HomeRootCheck",
+        "io.github.skystory.quickhomelauncher.PerformanceStatsCheck",
+        "io.github.skystory.quickhomelauncher.PhoneStateCheck",
+        "io.github.skystory.quickhomelauncher.RootCommandCheck",
+        "io.github.skystory.quickhomelauncher.StartupNoticeCheck"
+      ],
+      "linuxJavaClasses": [
+        "io.github.skystory.quickhomelauncher.SystemInfoCheck",
+        "io.github.skystory.quickhomelauncher.SystemSurveyCheck",
+        "io.github.skystory.quickhomelauncher.WallpaperCheck"
+      ],
+      "shellTests": [
+        "tests/danpung_probe_test.py",
+        "tests/save_log_test.py",
+        "tests/system_survey_test.py",
+        "tests/safety_sender_test.py",
+        "tests/projection_entry_test.py",
+        "tests/vehicle_install_test.py",
+        "tests/boot_boost_test.py",
+        "tools/check_vehicle_catalog.py"
+      ]
+    }
+  },
+  "release": {
+    "tag": "v{version}",
+    "title": "Quick-Home-Launcher {version}",
+    "files": [
+      {
+        "name": "Quick-Home-Launcher-{version}-usb.zip",
+        "description": "USB 설치용. 압축을 풀어 FAT32 USB 최상위에 넣고 헤드유닛에 꽂습니다"
+      },
+      {
+        "name": "Quick-Home-Launcher-{version}-nemesis.zip",
+        "description": "NEMESIS 패키지 그대로. 패키지 스토어 제출·NEMESIS Manager 설치용"
+      }
+    ],
+    "footer": "NEMESIS 1.17.1 이상이 필요합니다."
+  },
+  "git": {
+    "dataDirectory": "C:/git-data/Quick-Home-Launcher",
+    "allowedFiles": [
+      "app/scene-images.zip"
+    ]
+  }
+}

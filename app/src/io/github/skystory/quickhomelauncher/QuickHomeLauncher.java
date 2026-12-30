@@ -28,6 +28,7 @@ public final class QuickHomeLauncher extends Activity {
     private ApStatus ap;
     private SystemMonitor monitor;
     private long weatherReceived;
+    private WeatherFeed.Report currentWeather = new WeatherFeed.Report();
     private static String lastPhoneConnection = "";
     private String pendingPhoneConnection = "";
     private final Runnable phoneLog = new Runnable() {
@@ -102,19 +103,34 @@ public final class QuickHomeLauncher extends Activity {
                 showWeather(report);
             }
         });
+        openRequested(getIntent());
+    }
+
+    /** NEMESIS 설정의 단추(package/bin/open-app-list.sh)로 열렸으면 앱 목록을 띄운다. 화면을 다시 만들 때 또 띄우지 않게 표시를 지운다. */
+    private void openRequested(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra("slow_apps", false)) return;
+        intent.removeExtra("slow_apps");
+        face.showSlowApps();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        openRequested(intent);
     }
 
     private void showClock() {
         Calendar now = Calendar.getInstance(); Date d = now.getTime();
         int hour = now.get(Calendar.HOUR_OF_DAY);
         boolean use24Hour = ClockFormat.is24Hour(this);
-        face.clock(Briefing.greeting(hour, now.get(Calendar.DAY_OF_YEAR)),profile.current(),
+        face.clock(Greeting.text(now, currentWeather.condition, currentWeather.tempC),profile.current(),
                 ClockFormat.time(hour,now.get(Calendar.MINUTE),use24Hour),ClockFormat.period(hour,use24Hour),
                 new SimpleDateFormat("M월 d일 EEEE",Locale.KOREA).format(d));
     }
 
-    private void showWeather(WeatherFeed.Report r) {
-        face.weather(r,Briefing.message(r.condition,r.tempC));
+    private void showWeather(WeatherFeed.Report report) {
+        currentWeather = report;
+        face.weather(report,Briefing.message(report.condition,report.tempC));
+        showClock();    // 인사말도 날씨를 따른다
     }
 
     private void showProjection() {

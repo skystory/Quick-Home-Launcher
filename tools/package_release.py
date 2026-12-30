@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """NEMESIS 패키지 ZIP 과 USB 설치 ZIP 을 dist/ 에 만들고 결과물을 다시 열어 확인한다.
 
-tools/build.sh 가 서명한 APK 를 만든 뒤 자동으로 실행한다. 따로 실행해도 된다."""
+tools/build_app.py 가 서명한 APK 를 만든 뒤 자동으로 실행한다. 따로 실행해도 된다."""
 import hashlib
 import io
 import json
@@ -20,7 +20,8 @@ PHOTO_CREDITS = ROOT / 'docs/PHOTO-CREDITS.md'
 DIST_DIR = ROOT / 'dist'
 FIXED_TIME = (2026, 12, 27, 0, 0, 0)                 # 같은 입력이면 같은 ZIP 이 나오게
 SCRIPT_NAMES = ('scripts/identify-vehicle.sh', 'scripts/preserve-vehicle.sh', 'bin/danpung-status.sh', 'bin/save-log.sh',
-                'bin/system-survey.sh', 'bin/boot-boost.sh', 'bin/boot-service.sh')
+                'bin/system-survey.sh', 'bin/boot-boost.sh', 'bin/boot-service.sh',
+                'bin/open-app-list.sh', 'scripts/set-home.sh')
 METADATA_LIMITS = {'short-desc': 64, 'changelog': 64, 'detailed-desc': 256}     # 넘으면 NEMESIS 가 설치를 거부한다(글자 수)
 
 ICON_MAX_BYTES = 256 * 1024                                                  # 스토어는 아이콘이 없거나 이보다 크면 거부한다
@@ -51,6 +52,30 @@ def check_metadata(metadata):
     icon_data = (ROOT / 'package' / icon_name).read_bytes()
     if not icon_data.startswith((b'\x89PNG', b'\xff\xd8')) or len(icon_data) > ICON_MAX_BYTES:
         raise SystemExit(f'package/{icon_name} 은 256KB 이하의 PNG 또는 JPEG 여야 합니다')
+
+
+def check_settings(metadata):
+    """NEMESIS 설정 정의에 틀린 곳이 있으면 패키지 전체가 설치되지 않는다(examples/package-settings/README.md 의 규칙)."""
+    sections = [dict(line.split('=', 1) for line in block.split('\n')[1:] if '=' in line)
+                for block in re.split(r'\n(?=\[)', metadata) if block.startswith('[setting.')]
+    keys = [setting['key'] for setting in sections]
+    assert len(keys) == len(set(keys)) and all(re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_-]{0,31}', key) for key in keys), keys
+    by_key = dict(zip(keys, sections))
+    for key, setting in by_key.items():
+        assert setting['type'] in ('checkbox', 'multi', 'info', 'button', 'page') and 0 < len(setting['title']) <= 64, key
+        assert len(setting.get('summary', '')) <= 256 and len(setting.get('button', '')) <= 16, key
+        assert setting.get('applies', 'now') in ('now', 'restart') and setting.get('default', '0') in ('0', '1'), key
+        assert 'page' not in setting or by_key[setting['page']]['type'] == 'page', key
+        assert setting['type'] != 'button' or setting['run'] in SCRIPT_NAMES, key
+        if 'show-if' in setting:
+            assert setting['show-if'].split('=')[0] in by_key, key
+    source = (ROOT / 'app/src/io/github/skystory/quickhomelauncher')
+    for key in re.findall(r'_?[A-Z_]+ = "([a-z-]+)"', (source / 'PackageSettings.java').read_text(encoding='utf-8')):
+        assert key in by_key, f'앱이 읽는 설정이 NEMESIS.data 에 없습니다: {key}'
+    quiet_words = [choice.split(':')[0] for choice in by_key['boot-quiet']['choices'].split('|')]
+    receivers = re.findall(r'"com\.android\.(\w+)/com\.android\.\w+\.receivers\.SearchReceiver"', (source / 'BootBoostRoot.java').read_text(encoding='utf-8'))
+    assert quiet_words == receivers, (quiet_words, receivers)
+    assert all(len(line.encode()) <= 1000 for line in metadata.split('\n'))
 
 
 def catalog_images():
@@ -114,6 +139,7 @@ def verify(package_data, metadata, version):
 def main():
     metadata = (ROOT / 'package/NEMESIS.data').read_text(encoding='utf-8')
     check_metadata(metadata)
+    check_settings(metadata)
     version = metadata_value(metadata, 'package-version')
     package_entries = {'NEMESIS.data': metadata.encode(), 'app/QuickHomeLauncher.apk': APK_FILE.read_bytes()}
     for name in SCRIPT_NAMES + ('vehicle-map.txt', metadata_value(metadata, 'favicon')):

@@ -28,6 +28,8 @@ import android.widget.Toast;
 
 /** Live, accessible native controls on the shared landscape exported by render_chrome.py. */
 final class HomeFace {
+    private static final float DIVIDER_Y = 230, DIVIDER_GAP = 30;    // home_chrome.png 의 구분선
+    private static final float WEATHER_SHADE_X = 975, WEATHER_SHADE_Y = 222, WEATHER_SHADE_RADIUS = 180, WEATHER_SHADE_STRETCH = 1.6f;
     private final Activity activity;
     private final FrameLayout canvas;
     private final float scale;
@@ -40,12 +42,18 @@ final class HomeFace {
     private String projectionDescription = "폰 프로젝션";
     private final View dot, projectionButton, clockTarget;
     private final ImageView weatherIcon, apGlyph, managerGlyph, wallpaperImage;
+    private final ChromeImage chrome;
+    private final View weatherShade;
     private final WallpaperMenu menu;
     private Wallpaper selectedWallpaper;
     private boolean wallpaperReady;
     private final AutoScene autoScene;
     private String reportedWallpaper = "";
-    private final FaceLayout.Box deviceBox, modeBox, nameBox, narrativeBox, weatherBox, tempBox;
+    private final FaceLayout.Box deviceBox, modeBox, nameBox;
+    private FaceLayout.Box weatherBox, tempBox, conditionBox, narrativeBox;    // 차가 있고 없음에 따라 바뀐다
+    private boolean carShown;
+    private WeatherFeed.Report weatherReport;
+    private String weatherMessage = "";
     private Boolean profileVisible;
     private final TextView performance;
 
@@ -65,11 +73,13 @@ final class HomeFace {
         wallpaperImage.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         wallpaperImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
         autoScene = new AutoScene(activity, new AutoScene.Screen() {
-            public void show(Bitmap background) {
+            public void show(Bitmap background, boolean withCar) {
                 if (background == null) wallpaperImage.setImageResource(id("wallpaper_horizon"));
                 else wallpaperImage.setImageBitmap(background);
+                arrangeWeather(withCar);
             }
         });
+        carShown = selectedWallpaper.automatic() && !selectedWallpaper.autoCar.isEmpty() && !SceneOptions.load(activity).hideCar;
         showWallpaper(true, false);
         final int fill = FrameLayout.LayoutParams.MATCH_PARENT;
         root.addView(wallpaperImage, new FrameLayout.LayoutParams(fill, fill));
@@ -95,8 +105,13 @@ final class HomeFace {
         performance.setVisibility(View.GONE);
         FrameLayout.LayoutParams infoPlace = new FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT | Gravity.BOTTOM);
         infoPlace.rightMargin = px(24); infoPlace.bottomMargin = px(8);
-        ImageView scene = image("home_chrome");
-        scene.setScaleType(ImageView.ScaleType.FIT_XY); place(scene,0,0,1280,456);
+        weatherShade = new View(activity);
+        weatherShade.setBackground(weatherShadow());
+        place(weatherShade,WEATHER_SHADE_X-WEATHER_SHADE_RADIUS,WEATHER_SHADE_Y-WEATHER_SHADE_RADIUS,WEATHER_SHADE_RADIUS*2,WEATHER_SHADE_RADIUS*2);
+        weatherShade.setScaleX(WEATHER_SHADE_STRETCH);
+        chrome = new ChromeImage(); chrome.setImageResource(id("home_chrome"));
+        chrome.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        chrome.setScaleType(ImageView.ScaleType.FIT_XY); place(chrome,0,0,1280,456);
 
         greeting = label("#greeting","");
         profile = label("#profile-name","");
@@ -125,6 +140,10 @@ final class HomeFace {
             public void applySafetyNotice(boolean on) {
                 if (!StartupNotice.save(HomeFace.this.activity,on))
                     Toast.makeText(HomeFace.this.activity,"안전 안내 설정을 저장할 수 없습니다.",Toast.LENGTH_SHORT).show();
+            }
+            public void applySceneOptions(boolean again) {
+                if (selectedWallpaper.automatic()) showWallpaper(false, again);
+                else Toast.makeText(HomeFace.this.activity,"저장했습니다. 차량 배경이나 자동 풍경을 고르면 적용됩니다.",Toast.LENGTH_LONG).show();
             }
             public void apply(Wallpaper chosen) {
                 if (chosen.save(HomeFace.this.activity)) {
@@ -167,15 +186,13 @@ final class HomeFace {
         dot.setBackground(indicator);
         place(dot,modeBox.x,modeBox.centerY()-2.5f,5,5);
 
-        tempBox = box("#temperature"); narrativeBox = box("#narration"); weatherBox = box(".weather");
-        weatherIcon = image("weather_unknown"); place(weatherIcon,box("#weather-icon"));
-        temperature = label("#temperature",""); temperature.setTypeface(digits);
+        weatherIcon = image("weather_unknown");
+        temperature = label("#temperature","");
         weather = label("#weather-label","");
         narration = label("#narration","");
-        narration.setSingleLine(false); narration.setMaxLines(3); narration.setGravity(Gravity.CENTER_VERTICAL);
+        narration.setSingleLine(false); narration.setMaxLines(3);
         narration.setEllipsize(TextUtils.TruncateAt.END);
-        int lineHeight = narration.getPaint().getFontMetricsInt(null);
-        narration.setLineSpacing(Math.max(0,px(narrativeBox.lineHeight)-lineHeight),1);
+        placeWeather();
         projectionButton = action("폰 프로젝션 열기","#projection-button",projection);
         apGlyph = image("ap_status_glyph"); placeToolbarGlyph(apGlyph,box("#ap-glyph"));
         apGlyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -225,6 +242,8 @@ final class HomeFace {
         apGlyph.setContentDescription("Wi-Fi 상태. " + state.label() + ". " + state.description());
     }
 
+    void showSlowApps() { menu.showSlowApps(); }
+
     void nemesisIcon(Drawable installed) {
         if (installed == null) managerGlyph.setImageResource(id("nemesis_tools"));
         else managerGlyph.setImageBitmap(shortcutMask(installed));
@@ -236,6 +255,7 @@ final class HomeFace {
             return;
         }
         autoScene.stop();
+        arrangeWeather(false);
         wallpaperReady = selectedWallpaper.show(wallpaperImage,false);
         if (wallpaperReady || selectedWallpaper.id.equals(reportedWallpaper)) return;
         reportedWallpaper = selectedWallpaper.id;
@@ -341,7 +361,37 @@ final class HomeFace {
         projectionButton.setContentDescription(description + ". 열기");
     }
 
+    /** 차가 없으면 차가 있던 자리에 날씨를 크게 보여 준다. */
+    private void arrangeWeather(boolean withCar) {
+        if (withCar == carShown) return;
+        carShown = withCar;
+        if (narration != null) placeWeather();    // 화면을 만드는 중이면 만들고 나서 한 번에 놓는다
+    }
+
+    private FaceLayout.Box weatherSlot(String key) { return carShown ? box(key) : design.withoutCar(key); }
+
+    private void placeWeather() {
+        weatherBox = weatherSlot(".weather"); tempBox = weatherSlot("#temperature");
+        conditionBox = weatherSlot("#weather-label"); narrativeBox = weatherSlot("#narration");
+        place(weatherIcon,weatherSlot("#weather-icon"));
+        style(temperature,tempBox,digits); style(weather,conditionBox,korean); style(narration,narrativeBox,korean);
+        int fontHeight = narration.getPaint().getFontMetricsInt(null);
+        narration.setLineSpacing(Math.max(0,px(narrativeBox.lineHeight)-fontHeight),1);
+        weatherShade.setVisibility(carShown ? View.GONE : View.VISIBLE);
+        chrome.endDividerAt(carShown ? 0 : weatherBox.x - DIVIDER_GAP);
+        if (weatherReport != null) weather(weatherReport,weatherMessage);
+    }
+
+    /** 밝은 풍경에서도 날씨 글자가 보이게 뒤를 은은하게 어둡게 한다. */
+    private GradientDrawable weatherShadow() {
+        GradientDrawable shadow = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x8c060c16,0x4d060c16,0x00060c16});
+        shadow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        shadow.setGradientRadius(px(WEATHER_SHADE_RADIUS));
+        return shadow;
+    }
+
     void weather(WeatherFeed.Report r, String message) {
+        weatherReport = r; weatherMessage = message;
         String caption = r.condition.isEmpty() ? "날씨 정보 없음" : r.condition;
         String reading = Double.isNaN(r.tempC) ? "—" : Math.round(r.tempC) + "°";
         temperature.setText(reading); weather.setText(caption);
@@ -349,11 +399,10 @@ final class HomeFace {
         String brief = message.isEmpty() ? "차량 날씨 정보 수신 대기 중" : message;
         narration.setText(brief);
         float currentWidth = temperature.getPaint().measureText(reading)/scale;
-        FaceLayout.Box condition = box("#weather-label");
-        float gap = condition.x - tempBox.right();
+        float gap = conditionBox.x - tempBox.right();
         float conditionX = tempBox.x + currentWidth + gap;
         positionLabel(temperature,tempBox,tempBox.x,currentWidth+3);
-        positionLabel(weather,condition,conditionX,weatherBox.right()-conditionX-8);
+        positionLabel(weather,conditionBox,conditionX,weatherBox.right()-conditionX-8);
         StaticLayout lines = new StaticLayout(brief,narration.getPaint(),Math.max(1,px(narrativeBox.w)),
                 Layout.Alignment.ALIGN_NORMAL,1f,0,false);
         float h = Math.min(3,lines.getLineCount()) * narrativeBox.lineHeight;
@@ -457,6 +506,26 @@ final class HomeFace {
 
         private boolean isActivationKey(int key) {
             return key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER || key == KeyEvent.KEYCODE_SPACE;
+        }
+    }
+
+    /** 가로 구분선과 고정 그림. 차 없이 쓸 때는 구분선이 날씨 앞에서 끝난다. */
+    private final class ChromeImage extends ImageView {
+        private float dividerEnd;    // 설계 좌표. 0이면 끝까지 그린다
+
+        ChromeImage() { super(activity); }
+        void endDividerAt(float x) { dividerEnd = x; invalidate(); }
+
+        @Override protected void onDraw(Canvas target) {
+            if (dividerEnd <= 0) { super.onDraw(target); return; }
+            int save = target.save();
+            target.clipRect(0,0,px(dividerEnd),getHeight());
+            super.onDraw(target);
+            target.restoreToCount(save);
+            save = target.save();
+            target.clipRect(px(dividerEnd),0,getWidth(),px(DIVIDER_Y - 4));    // 오른쪽에는 구분선 위의 홈 아이콘만 있다
+            super.onDraw(target);
+            target.restoreToCount(save);
         }
     }
 

@@ -18,21 +18,22 @@ import java.util.Locale;
  * "부팅 빠르게(실험)"에서 root 권한이 필요한 부분. package/bin/boot-boost.sh 가 app_process 로 실행하고, 할 일을 마치면 끝난다.
  * 결과는 "result=done|skip|fail 설명" 한 줄로 알린다. 순정 파일은 바꾸지 않는다.
  *
- * boot     : 부팅 때마다 NEMESIS 서비스가 한 번 실행한다. 할 일은 앱이 적어 둔 설정 파일(CONFIG)에서 읽는다.
+ * boot     : 부팅 때마다 NEMESIS 서비스가 한 번 실행한다. 할 일은 NEMESIS 설정(SETTINGS), 앱 목록은 앱이 적어 둔 APPS 에서 읽는다.
  *   블루투스 먼저 깨우기 — 순정 블루투스 앱은 부팅 알림(BOOT_COMPLETED)을 앱 수십 개와 한 줄로 서서 받는다. 블루투스가 켜지자마자
  *     그 앱에만 같은 알림을 앞줄로 먼저 보낸다. 순정 차례에 같은 알림을 한 번 더 받는다.
  *   덜 급한 앱 천천히 시작 — 순정이 부팅 알림을 보내기 전에 고른 앱의 부팅 수신부를 잠깐 꺼서 줄에서 빼고,
  *     부팅 90초 뒤 하나씩 다시 켜면서 같은 알림을 보낸다. 끄기 전에 적어 두므로 도중에 전원이 끊겨도 다음 부팅에 되돌린다.
- * quiet-on : 순정 설정 앱 5개가 부팅 때 설정 검색 목록을 만들려고 뜨지 않게 검색 수신부만 끈다(pm disable 과 같음).
- * quiet-off: quiet-on 이 끈 수신부만 처음 상태로 되돌린다.
+ * quiet    : 고른 순정 설정 앱이 부팅 때 설정 검색 목록을 만들려고 뜨지 않게 검색 수신부만 끈다(pm disable 과 같음).
+ *   고르지 않은 앱은 이 프로그램이 껐던 것만 처음 상태로 되돌린다.
  * report   : 이번 부팅의 결과를 알려 주고, 되돌리지 못한 수신부가 남았으면 되돌린다.
  * restore  : 이 프로그램이 끈 것을 모두 되돌린다(패키지를 지우거나 업데이트할 때).
  * check    : 실행할 수 있는지만 확인한다. 처음 한 번 걸리는 준비(dex 최적화)를 부팅 전에 끝내는 역할도 한다.
  */
 public final class BootBoostRoot {
     static final String RUN_DIR = "/data/local/tmp/Quick-Home-Launcher";
-    static final String CONFIG = "/data/data/io.github.skystory.quickhomelauncher/files/boot-boost.conf";
-    static final String CONFIG_BLUETOOTH = "bluetooth", CONFIG_SLOW = "slow=";    // 한 줄에 하나. slow=패키지
+    static final String SETTINGS = PackageSettings.FILE;
+    static final String APPS = "/data/data/io.github.skystory.quickhomelauncher/files/" + BootApps.FILE_NAME;
+    static final String APPS_BEFORE_UPDATE = RootCommand.PACKAGE_DIR + "/" + BootApps.FILE_NAME;
     static final String QUIET_RECORD = RUN_DIR + "/quiet-receivers";              // 우리가 끈 수신부. 한 줄에 "패키지/클래스"
     static final String SLOW_RECORD = RUN_DIR + "/slow-receivers";                // 잠깐 끈 수신부. 한 줄에 "패키지/클래스=원래 상태"
     static final String BOOT_RESULT = RUN_DIR + "/boot-result";
@@ -81,10 +82,13 @@ public final class BootBoostRoot {
         void setReceiverState(String receiver, int state) throws Exception;
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) { finish(args.length > 0 ? args[0] : "", new Car()); }
+
+    /** 일을 하고 결과 한 줄을 남긴 뒤 끝낸다. HomeRoot 도 함께 쓴다. */
+    static void finish(String mode, Object device) {
         String result;
         try {
-            result = run(args.length > 0 ? args[0] : "", new Car());
+            result = device instanceof HomeRoot.Device ? HomeRoot.run(mode, (HomeRoot.Device)device) : run(mode, (Device)device);
         } catch (Throwable failed) {
             result = "fail " + reason(failed);
         }
@@ -96,10 +100,9 @@ public final class BootBoostRoot {
     static String run(String mode, Device device) throws Exception {
         if ("boot".equals(mode)) return boot(device);
         if ("report".equals(mode)) return report(device);
-        if ("quiet-on".equals(mode)) return quietOn(device);
-        if ("quiet-off".equals(mode)) return quietOff(device);
+        if ("quiet".equals(mode)) return quiet(device, PackageSettings.words(setting(device, PackageSettings.BOOT_QUIET)));
         if ("restore".equals(mode)) {
-            String quiet = quietOff(device), slow = restoreSlow(device);
+            String quiet = quiet(device, new ArrayList<String>()), slow = restoreSlow(device);
             return (quiet.startsWith("fail") || slow.startsWith("fail") ? "fail " : "done ") + quiet + " / " + slow;
         }
         if ("check".equals(mode)) return "done 준비됨";
@@ -113,19 +116,25 @@ public final class BootBoostRoot {
         device.write(BOOT_MARK, new ArrayList<String>());
         device.delete(BOOT_RESULT);
 
-        List<String> config = device.lines(CONFIG), slowApps = new ArrayList<String>();
-        for (String line : config) if (line.startsWith(CONFIG_SLOW)) slowApps.add(line.substring(CONFIG_SLOW.length()));
+        List<String> slowApps = new ArrayList<String>();
+        if ("1".equals(setting(device, PackageSettings.BOOT_SLOW)))
+            slowApps = BootApps.slow(BootApps.parse(device.lines(device.exists(APPS) ? APPS : APPS_BEFORE_UPDATE)));
         List<String> results = new ArrayList<String>();
         // 지난 부팅에 되돌리지 못한 것이 있으면 이번에 고른 앱이 없어도 되돌린다
         boolean slow = !slowApps.isEmpty() || !device.lines(SLOW_RECORD).isEmpty();
         if (slow) results.add("덜 급한 앱 천천히 시작: " + step(device, true, slowApps));
-        if (config.contains(CONFIG_BLUETOOTH)) results.add("블루투스 먼저 깨우기: " + step(device, false, null));
+        if ("1".equals(setting(device, PackageSettings.BOOT_BLUETOOTH))) results.add("블루투스 먼저 깨우기: " + step(device, false, null));
         device.write(BOOT_RESULT, results);
         if (slow) {
             results.add("덜 급한 앱 천천히 시작: " + releaseSlow(device));
             device.write(BOOT_RESULT, results);
         }
         return "done " + results.size() + "가지";
+    }
+
+    private static String setting(Device device, String key) {
+        for (String line : device.lines(SETTINGS)) if (line.startsWith(key + "=")) return line.substring(key.length() + 1);
+        return "";
     }
 
     /** 하나가 실패해도 나머지는 이어서 한다. 특히 꺼 둔 수신부는 꼭 되돌려야 한다. */
@@ -276,46 +285,41 @@ public final class BootBoostRoot {
 
     // ------------------------------------------------------------- 덜 급한 앱 쉬게 하기
 
-    static String quietOn(Device device) throws Exception {
-        List<String> recorded = quietRecord(device), toDisable = new ArrayList<String>();
-        int alreadyQuiet = 0, missing = 0;
+    /** wanted: 쉬게 할 앱(QUIET_RECEIVERS 패키지 이름의 마지막 부분). 나머지는 우리가 끈 것만 되돌린다. */
+    static String quiet(Device device, List<String> wanted) throws Exception {
+        List<String> recorded = quietRecord(device), toDisable = new ArrayList<String>(), toRestore = new ArrayList<String>();
         for (String receiver : QUIET_RECEIVERS) {
-            int state = device.receiverState(receiver);
-            if (state == STATE_MISSING) missing++;
-            else if (isDisabled(state)) alreadyQuiet++;
-            else toDisable.add(receiver);
+            boolean chosen = wanted.contains(quietName(receiver));
+            int state = chosen || recorded.contains(receiver) ? device.receiverState(receiver) : STATE_MISSING;
+            if (state == STATE_MISSING) recorded.remove(receiver);
+            else if (chosen) { if (!isDisabled(state)) toDisable.add(receiver); }
+            else if (state == STATE_DISABLED) toRestore.add(receiver);
+            else recorded.remove(receiver);                            // 그사이 다른 곳에서 켰다
         }
-        if (missing == QUIET_RECEIVERS.length) return "skip 이 차에는 해당하는 앱이 없음";
         for (String receiver : toDisable) if (!recorded.contains(receiver)) recorded.add(receiver);
-        if (!toDisable.isEmpty()) device.write(QUIET_RECORD, recorded);      // 먼저 적는다. 도중에 꺼져도 되돌릴 수 있게
+        writeRecord(device, recorded);                                 // 먼저 적는다. 도중에 꺼져도 되돌릴 수 있게
 
         StringBuilder failed = new StringBuilder();
-        int disabled = 0;
+        int disabled = 0, restored = 0;
         for (String receiver : toDisable) {
             try { device.setReceiverState(receiver, STATE_DISABLED); disabled++; }
             catch (Exception refused) { failed.append(", ").append(packageOf(receiver)).append(" 실패: ").append(reason(refused)); }
         }
-        return (failed.length() > 0 ? "fail " : "done ") + disabled + "개를 쉬게 함"
-                + (alreadyQuiet > 0 ? ", 이미 쉬는 " + alreadyQuiet + "개" : "") + (missing > 0 ? ", 없는 " + missing + "개" : "") + failed;
+        for (String receiver : toRestore) {
+            try { device.setReceiverState(receiver, STATE_DEFAULT); recorded.remove(receiver); restored++; }
+            catch (Exception refused) { failed.append(", ").append(packageOf(receiver)).append(" 되돌리기 실패: ").append(reason(refused)); }
+        }
+        writeRecord(device, recorded);
+        return (failed.length() > 0 ? "fail " : "done ") + disabled + "개를 쉬게 하고 " + restored + "개를 되돌림" + failed;
     }
 
-    static String quietOff(Device device) throws Exception {
-        List<String> recorded = quietRecord(device), left = new ArrayList<String>();
-        StringBuilder failed = new StringBuilder();
-        int restored = 0;
-        for (String receiver : recorded) {
-            try {
-                if (device.receiverState(receiver) != STATE_DISABLED) continue;
-                device.setReceiverState(receiver, STATE_DEFAULT);
-                restored++;
-            } catch (Exception refused) {
-                left.add(receiver);
-                failed.append(", ").append(packageOf(receiver)).append(" 실패: ").append(reason(refused));
-            }
-        }
-        if (left.isEmpty()) device.delete(QUIET_RECORD); else device.write(QUIET_RECORD, left);
-        return (left.isEmpty() ? "done " : "fail ") + restored + "개를 처음 상태로 되돌림" + failed;
+    private static void writeRecord(Device device, List<String> recorded) throws IOException {
+        if (recorded.isEmpty()) device.delete(QUIET_RECORD);
+        else if (!recorded.equals(device.lines(QUIET_RECORD))) device.write(QUIET_RECORD, recorded);
     }
+
+    /** com.android.soundsettings/… → soundsettings. NEMESIS 설정의 선택 값과 같다. */
+    static String quietName(String receiver) { String name = packageOf(receiver); return name.substring(name.lastIndexOf('.') + 1); }
 
     static boolean isDisabled(int state) {
         return state == STATE_DISABLED || state == STATE_DISABLED_USER || state == STATE_DISABLED_UNTIL_USED;
@@ -458,15 +462,15 @@ public final class BootBoostRoot {
         }
 
         private static Object packages() throws Exception { return service("package", "android.content.pm.IPackageManager"); }
+    }
 
-        private static android.os.IBinder binder(String serviceName) throws Exception {
-            return (android.os.IBinder)Class.forName("android.os.ServiceManager").getMethod("checkService", String.class).invoke(null, serviceName);
-        }
+    private static android.os.IBinder binder(String serviceName) throws Exception {
+        return (android.os.IBinder)Class.forName("android.os.ServiceManager").getMethod("checkService", String.class).invoke(null, serviceName);
+    }
 
-        private static Object service(String serviceName, String interfaceName) throws Exception {
-            android.os.IBinder binder = binder(serviceName);
-            if (binder == null) throw new IllegalStateException(serviceName + " 서비스 없음");
-            return Class.forName(interfaceName + "$Stub").getMethod("asInterface", android.os.IBinder.class).invoke(null, binder);
-        }
+    static Object service(String serviceName, String interfaceName) throws Exception {
+        android.os.IBinder binder = binder(serviceName);
+        if (binder == null) throw new IllegalStateException(serviceName + " 서비스 없음");
+        return Class.forName(interfaceName + "$Stub").getMethod("asInterface", android.os.IBinder.class).invoke(null, binder);
     }
 }

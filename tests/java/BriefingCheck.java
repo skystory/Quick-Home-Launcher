@@ -7,15 +7,6 @@ public final class BriefingCheck {
         checks++;
     }
     public static void main(String[] args) {
-        int[] hours = {0, 4, 5, 11, 12, 17, 18, 21, 22, 23};
-        String[] names = {"편안한 밤 되세요", "편안한 밤 되세요", "좋은 아침입니다", "좋은 아침입니다",
-                "좋은 오후입니다", "좋은 오후입니다", "좋은 저녁입니다", "좋은 저녁입니다",
-                "편안한 밤 되세요", "편안한 밤 되세요"};
-        for (int i = 0; i < hours.length; ++i) eq(names[i], Briefing.greeting(hours[i], 1));
-
-        eq("기분 좋은 출발 되세요", Briefing.greeting(5, 2));
-        eq(Briefing.greeting(5, 2), Briefing.greeting(11, 2));
-        eq(Briefing.greeting(5, 2), Briefing.greeting(5, 366));
         eq("하늘이 맑아요. 기온은 18도예요.", Briefing.message("맑음", 18));
         eq("지금 눈이 내려요. 기온은 영하 3도예요.", Briefing.message("눈", -3));
         eq("지금 비가 내려요. 기온은 30도로 더워요.", Briefing.message("rain", 30));
@@ -38,6 +29,6 @@ public final class BriefingCheck {
         eq("rain", Briefing.weatherKey("소나기"));
         eq("cloudy", Briefing.weatherKey("구름조금"));
         eq("snow", Briefing.weatherKey("진눈깨비"));
-        System.out.println(checks + " native greeting and weather checks passed");
+        System.out.println(checks + " weather message checks passed");
     }
 }

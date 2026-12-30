@@ -20,6 +20,14 @@ SELECTORS = (
     ".weather", "#weather-icon",
     "#temperature", "#weather-label", "#narration",
 )
+# 차 없이 풍경만 쓸 때 차가 있던 자리로 옮긴 날씨의 자리. 글자 색과 굵기는 원래 날씨와 같다
+WITHOUT_CAR = {
+    ".weather": {"x": 750, "y": 105, "w": 481, "h": 236},
+    "#weather-icon": {"x": 762, "y": 187, "w": 68, "h": 68},
+    "#temperature": {"x": 856, "y": 160, "w": 82, "h": 72, "size": "72px", "letterSpacing": "-2.52px", "lineHeight": "72px"},
+    "#weather-label": {"x": 956, "y": 198, "w": 45, "h": 29, "size": "23px", "lineHeight": "29px"},
+    "#narration": {"x": 856, "y": 243, "w": 375, "h": 33, "size": "22px", "letterSpacing": "-0.55px", "lineHeight": "33px"},
+}
 MEASURE = """element => {
     const bounds = element.getBoundingClientRect();
     const style = getComputedStyle(element);
@@ -70,6 +78,7 @@ def export(page):
     profile.evaluate("el => el.hidden = true")
     geometry["emptyProfile"] = {selector: page.locator(selector).evaluate(MEASURE) for selector in HERO}
     profile.evaluate("el => el.hidden = false")
+    geometry["withoutCar"] = {selector: {**geometry[selector], **slot} for selector, slot in WITHOUT_CAR.items()}
     LAYOUT.parent.mkdir(parents=True, exist_ok=True)
     data = json.dumps(geometry, ensure_ascii=False, indent=2)
     LAYOUT.write_text(data + "\n", encoding="utf-8")

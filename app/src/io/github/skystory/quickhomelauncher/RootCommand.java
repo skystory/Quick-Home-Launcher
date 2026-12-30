@@ -7,8 +7,8 @@ import java.io.InputStream;
 final class RootCommand {
     /** NEMESIS 가 이 패키지를 설치한 폴더. 긴 작업은 이 안의 스크립트 파일로 실행한다. */
     static final String PACKAGE_DIR = "/data/nemesis/apps/Quick-Home-Launcher";
-    /** NEMESIS 는 root 명령을 1023바이트까지만 받고 나머지는 알리지 않고 잘라 낸다. */
-    static final int COMMAND_LIMIT_BYTES = 1000;
+    /** NEMESIS 의 root 서비스가 받는 가장 긴 명령(SU_MAX_ARG). */
+    static final int COMMAND_LIMIT_BYTES = 768;
 
     interface Clock { long now(); void pause(long ms) throws InterruptedException; }
     static final Clock CLOCK = new Clock() {

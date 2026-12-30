@@ -3,8 +3,8 @@ version=1.2
 id=Quick-Home-Launcher
 name=Quick-Home-Launcher
 type=application,service
-package-version=1.6.0
-changelog="부팅 빠르게(실험, 기본 끔): 블루투스 먼저 깨우기, 덜 급한 앱 천천히 시작"
+package-version=1.9.0
+changelog="날씨·계절·요일에 맞춘 인사말, 차량 이미지를 빼면 그 자리에 날씨를 크게 표시"
 short-desc="단풍용 홈 런처 · 동글 핫스팟 상태 · 차량별 배경"
 detailed-desc="단풍과 단풍전용와이파이드라이버의 동글·핫스팟·Android Auto 연결 상태를 홈 화면에 표시합니다. 폰 프로젝션은 직접 눌러 실행하고, 오른쪽 아래에 CPU·메모리 사용률을 표시하고, 누르면 프로세스 목록이 열립니다."
 favicon=res/icon.png
@@ -12,6 +12,7 @@ os="any"
 models="any"
 depends="usb-handler@>=1.17.1"
 preinstall=scripts/identify-vehicle.sh
+postinstall=scripts/set-home.sh
 preuninstall=scripts/preserve-vehicle.sh
 
 [app.0]
@@ -26,3 +27,79 @@ kind=sh
 path=bin/boot-service.sh
 uid=root
 mode=background
+
+# NEMESIS Manager 의 패키지 화면에 보이는 설정(1.18 이상). 앱은 PackageSettings 에서 읽고, 바뀌면 receiver 로 듣는다
+[settings]
+receiver=io.github.skystory.quickhomelauncher/.PackageSettings$Changed
+
+[setting.0]
+key=default-home
+type=checkbox
+title=기본 홈으로 사용
+summary=홈 버튼을 누르면 묻지 않고 이 런처를 엽니다. 설치하거나 업데이트할 때도 자동으로 정합니다. 다른 홈을 쓰려면 끄세요.
+default=1
+
+[setting.1]
+key=system-info
+type=checkbox
+title=홈 화면에 시스템 정보 표시
+summary=오른쪽 아래에 CPU·메모리 사용률과 온도, 많이 쓰는 프로세스를 계속 보여 줍니다. 끄면 재지도 않습니다. 끈 뒤에도 프로필 이름을 길게 누르면 볼 수 있습니다.
+default=1
+
+[setting.10]
+key=boot
+type=page
+title=부팅 빠르게 (실험)
+summary=부팅 직후 폰 연결을 앞당기는 기능을 하나씩 켜고 끕니다. 실차 확인 전입니다.
+
+[setting.11]
+key=boot-bluetooth
+type=checkbox
+page=boot
+title=블루투스 먼저 깨우기
+summary=블루투스 앱이 부팅 순서를 기다리지 않고 바로 시작합니다. 폰 연결이나 통화가 이상하면 끄세요.
+default=0
+applies=restart
+
+[setting.12]
+key=boot-slow
+type=checkbox
+page=boot
+title=덜 급한 앱 천천히 시작
+summary=부팅 때 뜨는 앱을 찾아, 급하지 않은 앱은 부팅 90초 뒤부터 하나씩 시작합니다.
+default=0
+applies=restart
+
+[setting.13]
+key=boot-slow-list
+type=info
+page=boot
+title=천천히 시작할 앱
+summary=켠 뒤 잠시 기다리면 고른 앱이 여기에 나옵니다.
+show-if=boot-slow=1
+
+[setting.14]
+key=boot-slow-pick
+type=button
+page=boot
+title=천천히 시작할 앱 고르기
+summary=런처가 열리고 앱을 하나씩 고를 수 있습니다. 바꾼 것은 다음 부팅부터 쓰입니다.
+button=고르기
+run=bin/open-app-list.sh
+show-if=boot-slow=1
+
+[setting.15]
+key=boot-quiet
+type=multi
+page=boot
+title=덜 급한 앱 쉬게 하기
+summary=고른 설정 앱이 부팅 때 설정 검색 목록을 만들지 않습니다. 설정 화면은 그대로 열리지만 검색 결과가 비거나 예전 것일 수 있습니다.
+choices=settingscommon:공통 설정|settings:설정|soundsettings:소리 설정|buttonsettings:버튼 설정|generalsettings:일반 설정
+applies=restart
+
+[setting.16]
+key=boot-result
+type=info
+page=boot
+title=마지막 부팅 결과
+summary=켜고 다시 시작하면 부팅 3분 뒤에 나옵니다.

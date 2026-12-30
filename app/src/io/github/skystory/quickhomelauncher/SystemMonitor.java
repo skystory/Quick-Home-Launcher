@@ -54,10 +54,21 @@ final class SystemMonitor {
         Point size = new Point();
         activity.getWindowManager().getDefaultDisplay().getRealSize(size);
         scale = Math.min(1.5f, Math.min(size.x / 860f, size.y / 470f));
-        overlay = activity.getSharedPreferences("home_ui", 0).getBoolean(KEY, true);
+        overlay = savedOverlay();
     }
 
-    void start() { visible = true; updateSampling(); }
+    /** 홈을 열 때마다 설정을 다시 읽어 NEMESIS Manager 에서 바꾼 것을 바로 따른다. */
+    void start() {
+        visible = true;
+        overlay = savedOverlay();
+        updateSampling();
+    }
+
+    /** NEMESIS 설정이 없는 옛 버전에서는 앱에 저장한 값을 쓴다. */
+    private boolean savedOverlay() {
+        String chosen = PackageSettings.value(PackageSettings.SYSTEM_INFO);
+        return chosen.isEmpty() ? activity.getSharedPreferences("home_ui", 0).getBoolean(KEY, true) : chosen.equals("1");
+    }
 
     void stop() {
         visible = false;
@@ -265,7 +276,24 @@ final class SystemMonitor {
         overlay = on;
         EventLog.write("설정", "시스템 정보 표시 " + (on ? "켜기" : "끄기"));
         updateSampling();
+        if (PackageSettings.available()) saveToNemesis(on);
         return true;
+    }
+
+    /** NEMESIS Manager 에도 같은 값이 보이게 한다. */
+    private void saveToNemesis(final boolean on) {
+        new Thread("quick-home-setting") {
+            @Override public void run() {
+                if (PackageSettings.save(PackageSettings.SYSTEM_INFO, on ? "1" : "0")) return;
+                main.post(new Runnable() {
+                    @Override public void run() {
+                        Toast.makeText(activity, "NEMESIS 설정에 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.", Toast.LENGTH_SHORT).show();
+                        overlay = savedOverlay();
+                        updateSampling();
+                    }
+                });
+            }
+        }.start();
     }
 
     /** 이름은 넓게, 숫자 세 칸은 오른쪽 정렬 */

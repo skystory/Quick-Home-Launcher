@@ -1,6 +1,7 @@
 #!/system/bin/sh
-# "부팅 빠르게(실험)"의 root 부분을 돌린다. 본체는 앱 APK 안의 BootBoostRoot 이고 app_process 로 실행한다.
-#   사용: sh boot-boost.sh boot | report | quiet-on | quiet-off | restore | check
+# 앱 APK 안의 root 프로그램을 app_process 로 돌린다.
+#   BootBoostRoot("부팅 빠르게"): sh boot-boost.sh boot | report | quiet | restore | check
+#   HomeRoot(기본 홈):            sh boot-boost.sh home-use | home-clear
 #   출력: result=done|skip|fail 설명
 # 아래 경로는 PC 시험에서만 바꾼다.
 APP_PROCESS=${APP_PROCESS:-/system/bin/app_process}
@@ -20,4 +21,5 @@ fi
 mkdir -p "$RUN_DIR/var/dalvik-cache" 2>/dev/null
 export ANDROID_DATA="$RUN_DIR/var"
 export CLASSPATH="$apk"
-exec "$APP_PROCESS" /system/bin io.github.skystory.quickhomelauncher.BootBoostRoot "$1"
+case "$1" in home-*) program=HomeRoot ;; *) program=BootBoostRoot ;; esac
+exec "$APP_PROCESS" /system/bin io.github.skystory.quickhomelauncher.$program "$1"

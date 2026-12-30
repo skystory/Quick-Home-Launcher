@@ -42,7 +42,7 @@ def car(folder, app_process='echo "result=done $3 $CLASSPATH $BOOTCLASSPATH $AND
         command.chmod(0o755)
     return package, run_dir, {
         'PATH': f'{commands}:/usr/bin:/bin', 'APP_PROCESS': str(commands / 'app_process'), 'RUN_DIR': str(run_dir),
-        'ENVIRONMENT_FILE': str(folder / 'environment'), 'UPTIME_FILE': str(folder / 'uptime'), 'CONFIG': str(folder / 'config')}
+        'ENVIRONMENT_FILE': str(folder / 'environment'), 'UPTIME_FILE': str(folder / 'uptime'), 'SETTINGS_FILE': str(folder / 'settings'), 'APPS_FILE': str(folder / 'boot-apps.txt')}
 
 
 def run(script, environment, cwd, *arguments):
@@ -69,17 +69,19 @@ def test_root_script(base):
 def test_boot_service(base):
     cases = (                                   # 이름, 설정, 되돌릴 기록, 부팅 뒤 시간, 실행 횟수
         ('꺼짐', None, None, '12.0 1.0', 0),
-        ('빈 설정', '', None, '12.0 1.0', 0),
-        ('켜짐', 'bluetooth\n', None, '12.0 1.0', 1),
-        ('일찍 불림', 'bluetooth\n', None, '3.05 1.0', 1),
-        ('늦게 불림', 'bluetooth\n', None, '300.5 1.0', 0),
+        ('모두 끔', '#changed\nboot-bluetooth=0\nboot-slow=0\nboot-quiet=settings\n', None, '12.0 1.0', 0),
+        ('블루투스', 'default-home=1\nboot-bluetooth=1\nboot-slow=0\n', None, '12.0 1.0', 1),
+        ('천천히', 'boot-bluetooth=0\nboot-slow=1\n', None, '12.0 1.0', 1),
+        ('비슷한 이름', 'boot-bluetooth=10\nboot-slow-list=1\n', None, '12.0 1.0', 0),
+        ('일찍 불림', 'boot-bluetooth=1\n', None, '3.05 1.0', 1),
+        ('늦게 불림', 'boot-bluetooth=1\n', None, '300.5 1.0', 0),
         ('되돌릴 것만 남음', None, WEATHER + '=0\n', '12.0 1.0', 1))
     for name, config, record, uptime, expected in cases:
         folder = base / ('service ' + name)
         package, run_dir, environment = car(folder)
         (folder / 'uptime').write_text(uptime + '\n')
         if config is not None:
-            (folder / 'config').write_text(config)
+            (folder / 'settings').write_text(config)
         if record is not None:
             (run_dir / 'slow-receivers').write_text(record)
         result = run(package / 'bin/boot-service.sh', environment, '/')
@@ -110,8 +112,38 @@ def test_uninstall_hook(base):
         check([record.exists() for record in records] == [left, left], '기록 ' + name)
 
 
+def test_default_home(base):
+    cases = (                                   # 이름, 설정, app_process, 실행 횟수
+        ('설정 파일 없음', None, 'echo "result=done"', 1),
+        ('켜짐', 'default-home=1\n', 'echo "result=done"', 1),
+        ('꺼짐', 'system-info=1\ndefault-home=0\n', 'echo "result=done"', 0),
+        ('실패', 'default-home=1\n', 'echo "result=fail"; exit 1', 1))
+    for name, settings, app_process, expected in cases:
+        folder = base / ('home ' + name)
+        package, _, environment = car(folder, app_process)
+        if settings is not None:
+            (folder / 'settings').write_text(settings)
+        result = run('scripts/set-home.sh', environment, package)
+        check(result.returncode == 0, '설치를 막지 않음 ' + name)
+        check(calls(folder, 'app_process') == ['app_process /system/bin io.github.skystory.quickhomelauncher.HomeRoot home-use'] * expected, '기본 홈 ' + name)
+
+
+def test_app_list_button(base):
+    folder = base / 'button'
+    package, _, environment = car(folder)
+    check(run(package / 'bin/open-app-list.sh', environment, '/').returncode == 1, 'am 이 없으면 실패를 알림')
+    command = folder / 'commands/am'
+    command.write_text(f'#!{SHELL}\necho "am $*" >> "{folder}/calls"\necho Starting\n')
+    command.chmod(0o755)
+    result = run(package / 'bin/open-app-list.sh', environment, '/')
+    check(result.returncode == 0 and result.stdout.count('\n') == 1, '한 줄만 보임')
+    check(calls(folder, 'am') == ['am start -n io.github.skystory.quickhomelauncher/.QuickHomeLauncher --ez slow_apps true'], '여는 화면')
+
+
 with tempfile.TemporaryDirectory() as temporary:
     test_root_script(Path(temporary))
     test_boot_service(Path(temporary))
     test_uninstall_hook(Path(temporary))
+    test_default_home(Path(temporary))
+    test_app_list_button(Path(temporary))
 print(f'{passed} boot boost script cases passed ({SHELL})')
