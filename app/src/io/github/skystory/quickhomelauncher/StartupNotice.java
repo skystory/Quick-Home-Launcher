@@ -38,7 +38,7 @@ final class StartupNotice {
     }
 
     static boolean enabled(Context context) {
-        return settings(context).getBoolean(KEY, false);
+        return settings(context).getBoolean(KEY, Wallpaper.restoredSwitch(KEY));
     }
 
     /** Turning it on does not call now: the current boot counts as already started. */

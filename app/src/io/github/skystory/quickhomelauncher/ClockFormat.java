@@ -12,7 +12,7 @@ final class ClockFormat {
     }
 
     static boolean is24Hour(Context context) {
-        return settings(context).getBoolean(KEY, false);
+        return settings(context).getBoolean(KEY, Wallpaper.restoredSwitch(KEY));
     }
 
     static boolean save(Context context, boolean use24Hour) {

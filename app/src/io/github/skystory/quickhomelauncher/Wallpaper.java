@@ -179,8 +179,10 @@ final class Wallpaper {
     /** 업데이트하기 전의 자동 배경 설정과 풍경. 없으면 빈 문자열 */
     static String restoredSceneOptions() { return vehicleSelection()[3]; }
     static String restoredScene() { return vehicleSelection()[4]; }
+    /** 업데이트하기 전에 켜 둔 설정인가(안전 안내 자동 닫기, 24시간제, 내장 Wi-Fi 표시) */
+    static boolean restoredSwitch(String key) { return (" " + vehicleSelection()[5] + " ").contains(" " + key + " "); }
 
-    /** 설치 훅이 적어 둔 vehicle 파일: 모델과 기본 배경, 이어서 한 줄씩 업데이트 전의 배경·자동 배경 설정·풍경 */
+    /** 설치 훅이 적어 둔 vehicle 파일: 모델과 기본 배경, 이어서 한 줄씩 업데이트 전의 배경·자동 배경 설정·풍경·켜 둔 설정 */
     private static synchronized String[] vehicleSelection() {
         if (restored == null) restored = readVehicle();
         return restored;
@@ -194,11 +196,11 @@ final class Wallpaper {
                 String line = reader.readLine();
                 if (line != null) {
                     String[] parts = line.split("[|]", -1);
-                    if (parts.length == 2) return new String[]{parts[0], parts[1], next(reader), next(reader), next(reader)};
+                    if (parts.length == 2) return new String[]{parts[0], parts[1], next(reader), next(reader), next(reader), next(reader)};
                 }
             } finally { reader.close(); }
         } catch (IOException unavailable) { /* Existing installation or unrecognized vehicle. */ }
-        return new String[]{"", "", "", "", ""};
+        return new String[]{"", "", "", "", "", ""};
     }
 
     private static String next(BufferedReader reader) throws IOException {

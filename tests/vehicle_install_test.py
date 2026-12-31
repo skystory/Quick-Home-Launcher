@@ -77,7 +77,9 @@ def main():
         probe = root / 'getprop'
         probe.write_bytes(b'#!/bin/sh\nprintf "read\\n" >> "$TEST_ROOT/calls"\nprintf "%s\\n" "$TEST_PRODUCT"\n')
         probe.chmod(0o755)
-        env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ['PATH'],
+        files = root / 'files'
+        files.mkdir()
+        env = dict(os.environ, FILES_DIR=files.as_posix(), PATH=str(root) + os.pathsep + os.environ['PATH'],
                    TEST_ROOT=root.as_posix(), TEST_PRODUCT='DL3HEV22.KOR.0000.V039.001.260902')
         def run(hook, cwd):
             # Android 4.4 mksh has no printf builtin or stock printf executable.
@@ -100,22 +102,36 @@ def main():
         run(preserve, installed)
         run(prepare, stage)
         assert reads() == 1 and (stage / 'vehicle').read_text().splitlines() == [
-            'k5_dl3|dl3_2023_hev-auto', 'forest-glass', '', '']
+            'k5_dl3|dl3_2023_hev-auto', 'forest-glass', '', '', '']
         # 업데이트해도 자동 배경 설정과 고정한 풍경이 남는다. 순서가 바뀌거나 이상한 값이 섞여도 자리는 그대로다
         (root / 'home_ui.xml').write_text('<map>\n    <int name="scene_moment" value="13" />\n    <string name="scene">winter_noon_2</string>\n'
                                           '    <set name="boot_apps_seen">\n        <string>com.a|3</string>\n    </set>\n'
                                           '    <string name="scene_options">1-3-4</string>\n    <string name="wallpaper">dl3_2023_hev-auto</string>\n</map>\n')
         run(preserve, installed)
         run(prepare, stage)
-        assert (stage / 'vehicle').read_text().splitlines() == ['k5_dl3|dl3_2023_hev-auto', 'dl3_2023_hev-auto', '1-3-4', 'winter_noon_2']
+        assert (stage / 'vehicle').read_text().splitlines() == ['k5_dl3|dl3_2023_hev-auto', 'dl3_2023_hev-auto', '1-3-4', 'winter_noon_2', '']
         (root / 'home_ui.xml').write_text('<map>\n    <string name="scene_options">1-0-0</string>\n    <string name="scene">$(x)</string>\n</map>\n')
         run(preserve, installed)
         run(prepare, stage)
-        assert (stage / 'vehicle').read_text().splitlines() == ['k5_dl3|dl3_2023_hev-auto', '', '1-0-0', '']
+        assert (stage / 'vehicle').read_text().splitlines() == ['k5_dl3|dl3_2023_hev-auto', '', '1-0-0', '', '']
+        # 켜 둔 설정만 옮긴다. 꺼 둔 것과 모르는 이름은 옮기지 않는다
+        (root / 'home_ui.xml').write_text('<map>\n    <boolean name="clock_24_hour" value="false" />\n    <boolean name="auto_dismiss_safety" value="true" />\n'
+                                          '    <boolean name="other" value="true" />\n    <boolean name="ap_stock" value="true" />\n</map>\n')
+        run(preserve, installed)
+        run(prepare, stage)
+        assert (stage / 'vehicle').read_text().splitlines() == ['k5_dl3|dl3_2023_hev-auto', '', '', '', 'auto_dismiss_safety ap_stock']
         assert not (stage / 'boot-apps.txt').exists()
         (root / 'boot-apps.txt').write_text('com.a|5|1\n')
         run(preserve, installed)
         assert (stage / 'boot-apps.txt').read_text() == 'com.a|5|1\n'
+        # 로그와 연결 시간도 옮긴다. 없는 것은 건너뛴다
+        assert not (stage / 'events.log').exists()
+        (files / 'events.log').write_text('기록\n')
+        (files / 'connection-times.txt').write_text('2026-12-31 06:46|1.10.0|35|42|Android Auto|끔\n')
+        run(preserve, installed)
+        for name in ('events.log', 'connection-times.txt'):
+            assert (stage / name).read_bytes() == (files / name).read_bytes()
+        assert not (stage / 'events.log.1').exists()
         (stage / 'vehicle').unlink()
         run(prepare, stage)
         assert reads() == 1 and (stage / 'vehicle').read_text().strip() == '|'

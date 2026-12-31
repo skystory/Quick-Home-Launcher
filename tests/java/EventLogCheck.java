@@ -48,11 +48,19 @@ public final class EventLogCheck {
         EventLog.append(new File(folder, "없는/폴더"), "x");
         expect(true, "쓸 수 없어도 멈추지 않음");
 
+        // 업데이트: 설치 훅이 옮겨 둔 기록을 처음 한 번만 이어받는다
+        File updated = Files.createTempDirectory("event-log-new").toFile();
+        expect(EventLog.adopt(folder, updated), "이어받음");
+        expect(read(new File(updated, EventLog.CURRENT_NAME)).equals(read(current)) && read(new File(updated, EventLog.PREVIOUS_NAME)).equals(read(previous)), "내용 그대로");
+        EventLog.append(updated, "새 기록\n");
+        expect(!EventLog.adopt(folder, updated) && read(new File(updated, EventLog.CURRENT_NAME)).endsWith("새 기록\n"), "두 번 가져오지 않음");
+        expect(!EventLog.adopt(new File(folder, "없음"), Files.createTempDirectory("event-log-first").toFile()), "처음 설치");
+
         // NEMESIS 가 잘라 내지 않는 길이인지
         String export = LogExport.command("/data/data/io.github.skystory.quickhomelauncher/files/" + EventLog.EXPORT_NAME, "launcher-20261227-234601.log");
         expect(RootCommand.fits(ApStatus.PROBE_COMMAND), "상태 읽기 명령 길이");
         expect(RootCommand.fits(StartupNotice.command()), "안전 안내 명령 길이");
-        expect(RootCommand.fits(export), "로그 저장 명령 길이");
+        expect(RootCommand.fits(export + " auto"), "로그 저장 명령 길이");
         expect(!RootCommand.fits(new String(longText)), "긴 명령 거부");
         expect(RootCommand.run(new String(longText), 100).isEmpty(), "긴 명령은 실행하지 않음");
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """부팅 서비스, root 실행 스크립트, 제거 훅의 되돌리기를 가짜 폴더에서 시험한다."""
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -64,6 +65,8 @@ def test_root_script(base):
     check((run_dir / 'var/dalvik-cache').is_dir(), '따로 쓰는 dex 폴더')
     (package / 'app/QuickHomeLauncher.apk').unlink()
     check('result=fail' in run(package / 'bin/boot-boost.sh', environment, '/', 'check').stdout, 'APK 없음')
+    boot_log = run(package / 'bin/boot-boost.sh', environment, '/', 'boot').stdout
+    check(re.fullmatch(r'부팅 뒤 [\d.]+초, 시계 \d{4}-\d\d-\d\d \d\d:\d\d:\d\d, result=fail APK 가 없습니다\n', boot_log), '부팅 때는 때를 앞에 ' + boot_log)
 
 
 def test_boot_service(base):

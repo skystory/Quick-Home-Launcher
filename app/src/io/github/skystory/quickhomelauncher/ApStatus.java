@@ -59,9 +59,8 @@ final class ApStatus {
     static final long STOCK_START_SECONDS = 180;
     /** 동글·데몬·핫스팟이 준비되기를 기다려 주는 시간. 부팅 직후에는 더 오래 기다린다. */
     static final long BOOT_START_SECONDS = 150, WAIT_LIMIT_SECONDS = 60;
-    private static final long DRIVER_POLL_MS = 5000L, STOCK_POLL_MS = 3000L;   // 드라이버 스냅샷이 5초마다 갱신된다
-    /** 같은 상태가 이만큼 이어지면 root 스크립트를 덜 자주 실행한다. */
-    static final long STEADY_SECONDS = 60, STEADY_POLL_MS = 15000L;
+    private static final long STOCK_POLL_MS = 3000L;
+    private static final String DANPUNG_PROPERTY = "sys.danpung.wlan";
     static final String PROBE_COMMAND = "sh " + RootCommand.PACKAGE_DIR + "/bin/danpung-status.sh";
     private static final String SOURCE = "ap_stock";
     private static final Report NONE = new Report(State.UNKNOWN, "", false);
@@ -75,8 +74,9 @@ final class ApStatus {
     private static String lastLogged = "";
     private String waitingReason = "";
     private long waitingSince;
-    private String steadyReason = "";
-    private long steadySince;
+    private final DongleHint.Reader hints = new DongleHint.Reader(new File("/sys/class/net"), new File("/sys/bus/usb/devices"), new File("/proc"));
+    private ProbeSchedule schedule = new ProbeSchedule();
+    private static String lastHintLog = "";
 
     ApStatus(Context context, Runnable changed) {
         this.context = context;
@@ -90,7 +90,7 @@ final class ApStatus {
     /** true 면 내장 Wi-Fi, 기본값(false)은 단풍 동글. */
     static boolean stockSource(Context context) {
         SharedPreferences p = settings(context);
-        return p.getBoolean(SOURCE, false);
+        return p.getBoolean(SOURCE, Wallpaper.restoredSwitch(SOURCE));
     }
 
     static boolean saveStockSource(Context context, boolean stock) {
@@ -110,6 +110,7 @@ final class ApStatus {
     void start() {
         if (started) return;
         started = true;
+        schedule = new ProbeSchedule();                       // 열자마자 한 번 확인한다
         publish(NONE);
         poll.run();
     }
@@ -118,7 +119,6 @@ final class ApStatus {
         started = false;
         generation++;
         waitingReason = "";
-        steadyReason = "";
         if (worker != null) worker.interrupt();
         main.removeCallbacks(poll);
     }
@@ -134,17 +134,23 @@ final class ApStatus {
                 main.postDelayed(this, STOCK_POLL_MS);
                 return;
             }
+            final long tickStartedMs = SystemClock.elapsedRealtime();
+            final String projection = PhoneWatch.projection();
+            final ProbeSchedule current = schedule;
             worker = new Thread("quick-home-danpung-status") {
                 public void run() {
-                    final String raw = RootCommand.run(PROBE_COMMAND, 4000L);
+                    final DongleHint hint = hints.read(LauncherApplication.systemProperty(DANPUNG_PROPERTY), stockApOn(), projection);
+                    logHint(hint != null);
+                    if (!current.rootDue(hint, tickStartedMs)) { finish(token, tickStartedMs, null); return; }
+                    final String raw = probe();
+                    hints.learn(raw, hint);
                     final Report next = readDanpung(raw, readBoot(), SystemClock.elapsedRealtime() / 1000L, carplayLinks());
-                    main.post(new Runnable() {
+                    finish(token, tickStartedMs, new Runnable() {
                         public void run() {
-                            if (!started || token != generation) return;
                             Report limited = limitWaiting(next, SystemClock.elapsedRealtime() / 1000L);
+                            current.rootFinished(hint, limited, tickStartedMs);
                             logChange("동글", limited, raw);
-                            publish(limited);
-                            main.postDelayed(poll, nextPollMs(limited, SystemClock.elapsedRealtime() / 1000L));
+                            report = limited;
                         }
                     });
                 }
@@ -152,6 +158,70 @@ final class ApStatus {
             worker.start();
         }
     };
+
+    /** 화면 스레드에서 결과를 반영하고 다음 확인을 예약한다. show 가 null 이면 root 로 읽지 않은 차례다. */
+    private void finish(final int token, final long tickStartedMs, final Runnable show) {
+        main.post(new Runnable() {
+            public void run() {
+                if (!started || token != generation) return;
+                if (show != null) show.run();
+                changed.run();                                // 폰 연결 알림을 놓쳤어도 아이콘이 맞게
+                long spentMs = SystemClock.elapsedRealtime() - tickStartedMs;
+                main.postDelayed(poll, Math.max(1000L, ProbeSchedule.TICK_MS - spentMs));
+            }
+        });
+    }
+
+    /** 이 차에서 root 없이 확인할 수 있는지 처음 한 번과 달라졌을 때만 적는다. */
+    private static void logHint(boolean readable) {
+        String summary = readable ? "바뀐 것이 있을 때만 root 로 확인" : "root 없이 읽을 수 없어 예전 방식으로 확인";
+        synchronized (ApStatus.class) {
+            if (summary.equals(lastHintLog)) return;
+            lastHintLog = summary;
+        }
+        EventLog.write("Wi-Fi", "동글 확인 방법: " + summary);
+    }
+
+    // 동글을 마지막으로 보았을 때의 상태. USB 자리가 하나라 로그를 저장할 때는 동글이 빠져 있다
+    private static volatile String lastDongle = "";
+    private static volatile long lastDongleMs;
+    private static volatile boolean dongleSeen;
+
+    /** 상태 스크립트를 한 번 돌린다. 화면 스레드에서 부르지 않는다. */
+    static String probe() {
+        String raw = RootCommand.run(PROBE_COMMAND, 4000L);
+        if (has(raw, "wlan=yes")) { lastDongle = raw.trim(); lastDongleMs = SystemClock.elapsedRealtime(); dongleSeen = true; }
+        else if (has(raw, "wlan=no")) dongleSeen = false;
+        return raw;
+    }
+
+    private static boolean has(String raw, String line) { return ("\n" + raw + "\n").contains("\n" + line + "\n"); }
+
+    /** 동글이 빠져 있으면 빠지기 전의 마지막 상태를 덧붙인다. */
+    static String withLastDongle(String raw) {
+        if (!has(raw, "wlan=no") || lastDongle.isEmpty()) return raw;
+        return raw.trim() + "\n--- 동글이 있던 마지막 상태(" + (SystemClock.elapsedRealtime() - lastDongleMs) / 1000L + "초 전) ---\n" + lastDongle;
+    }
+
+    /** USB 장치가 빠졌다. 동글이었으면 드라이버에 남아 있는 직전 상태를 적는다. */
+    static void logUnplugged() {
+        if (!dongleSeen) return;
+        BootBoost.background("unplugged", new Runnable() {
+            @Override public void run() {
+                try { Thread.sleep(500L); } catch (InterruptedException stopped) { return; }   // wlan0 이 사라질 틈을 준다
+                if (!dongleSeen) return;
+                String raw = probe();
+                if (has(raw, "wlan=no")) EventLog.write("Wi-Fi", "동글이 빠짐 | " + details(raw));
+            }
+        });
+    }
+
+    /** 홈 화면이 닫혀 있을 때 동글을 다시 꽂은 것도 알 수 있게 한 번 본다. */
+    static void checkDongle(final Context context) {
+        BootBoost.background("dongle", new Runnable() {
+            @Override public void run() { if (!stockSource(context)) probe(); }
+        });
+    }
 
     /** 판정이 바뀐 순간만 적는다. 홈 화면을 닫았다 열어도 이어서 비교한다. */
     private static void logChange(String source, Report next, String raw) {
@@ -166,22 +236,11 @@ final class ApStatus {
         if (raw.trim().isEmpty()) return "상태 스크립트 응답 없음";
         StringBuilder text = new StringBuilder();
         for (String line : raw.split("\n")) {
-            if (line.startsWith("boot=") || line.startsWith("stamp=") || line.startsWith("complete=")) continue;
+            if (line.startsWith("boot=") || line.startsWith("stamp=") || line.startsWith("complete=") || line.startsWith("daemon_pid=")) continue;
             if (text.length() > 0) text.append(' ');
             text.append(line.trim());
         }
         return text.toString();
-    }
-
-    private long nextPollMs(Report next, long nowSeconds) {
-        String current = next.state + "/" + next.reason;
-        if (!current.equals(steadyReason)) { steadyReason = current; steadySince = nowSeconds; }
-        return pollMs(next.state, nowSeconds - steadySince);
-    }
-
-    /** 준비 중일 때는 곧 바뀔 수 있으므로 늦추지 않는다. */
-    static long pollMs(State state, long steadySeconds) {
-        return state != State.WAITING && steadySeconds >= STEADY_SECONDS ? STEADY_POLL_MS : DRIVER_POLL_MS;
     }
 
     private void publish(Report next) { report = next; changed.run(); }
@@ -233,8 +292,9 @@ final class ApStatus {
         } catch (NumberFormatException unreadable) { return NONE; }
 
         boolean daemonAlive = isYes(values, "daemon"), snapshotFresh = isYes(values, "snapshot");
+        // 동글을 뽑은 뒤에도 드라이버의 기록과 끊긴 연결은 한동안(실차 약 20초) 남는다. 그래서 wlan0 이 있을 때만 믿는다
         boolean androidAutoLinked = daemonAlive && snapshotFresh && "연결됨".equals(values.get("aa_link"));
-        if (carplayLinks > 0 || androidAutoLinked) return new Report(State.READY, "connected", false);
+        if (isYes(values, "wlan") && (carplayLinks > 0 || androidAutoLinked)) return new Report(State.READY, "connected", false);
 
         if (!isYes(values, "driver")) return new Report(State.UNKNOWN, "driver-missing", false);
         if (!isYes(values, "wlan")) return readWithoutWlan(values);

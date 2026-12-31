@@ -29,15 +29,6 @@ public final class QuickHomeLauncher extends Activity {
     private SystemMonitor monitor;
     private long weatherReceived;
     private WeatherFeed.Report currentWeather = new WeatherFeed.Report();
-    private static String lastPhoneConnection = "";
-    private String pendingPhoneConnection = "";
-    private final Runnable phoneLog = new Runnable() {
-        public void run() {
-            if (pendingPhoneConnection.equals(lastPhoneConnection)) return;
-            lastPhoneConnection = pendingPhoneConnection;
-            EventLog.write("폰", lastPhoneConnection);
-        }
-    };
     private final Runnable tick = new Runnable() {
         public void run() { showClock(); face.refreshWallpaper(false); handler.postDelayed(this, 60000L - System.currentTimeMillis() % 60000L); }
     };
@@ -113,6 +104,9 @@ public final class QuickHomeLauncher extends Activity {
         face.showSlowApps();
     }
 
+    /** 홈 화면은 뒤로 가기로 닫지 않는다. 메뉴와 창은 저마다 뒤로 가기를 먼저 받아 닫힌다. */
+    @Override public void onBackPressed() { }
+
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         openRequested(intent);
@@ -135,22 +129,20 @@ public final class QuickHomeLauncher extends Activity {
 
     private void showProjection() {
         PhoneState phone = car.phone(links);
-        logPhoneChange(phone.mode);
         renderPhone(phone.caption,phone.mode);
         nowPlaying.setPhone(phone.mode, phone.caption);
         updateApIcon();
     }
-    /** 연결 방식만 적는다. 홈을 연 직후에는 블루투스 정보가 늦게 오므로 3초 동안 그대로일 때 적는다. */
-    private void logPhoneChange(String mode) {
-        String connection = mode.isEmpty() ? "연결 없음" : mode;
-        if (connection.equals(pendingPhoneConnection)) return;
-        pendingPhoneConnection = connection;
-        handler.removeCallbacks(phoneLog);
-        handler.postDelayed(phoneLog, 3000L);
-    }
     private void updateApIcon() {
         car.readProjection();
         face.apStatus(car.known && (car.carplay || car.androidAuto) ? ApStatus.State.READY : ap.state());
+        showLateNotice();
+    }
+    /** 블루투스는 연결됐는데 Android Auto 나 CarPlay 가 1분 넘게 붙지 않으면 알린다. */
+    private void showLateNotice() {
+        if ("ignition-off".equals(ap.report().reason)) PhoneWatch.ignitionOff();
+        String projection = PhoneWatch.late();
+        face.lateNotice(projection.isEmpty() || PackageSettings.off(PackageSettings.LATE_ALERT) ? null : PhoneWatch.message(projection, ap.report()));
     }
     void renderPhone(String deviceName, String platform) {
         face.phone(deviceName,platform);
@@ -191,6 +183,12 @@ public final class QuickHomeLauncher extends Activity {
         dialog.show();
     }
     private void enter(String mode) {
+        long uptimeSeconds = SystemClock.elapsedRealtime() / 1000L;
+        if (car.opensConnectionSettings(PhoneState.ANDROID_MODE.equals(mode)) && !CarServices.connectionSettingsReady(new java.io.File("/proc"), uptimeSeconds)) {
+            EventLog.write("폰", PhoneState.screenName(mode) + " 열지 않음: 차가 아직 준비 중");
+            toast("폰 연결 설정을 준비 중입니다. 잠시 뒤 다시 눌러주세요.");
+            return;
+        }
         EventLog.write("폰", PhoneState.screenName(mode) + " 열기");
         try { car.startPhone(PhoneState.ANDROID_MODE.equals(mode)); } catch (Exception e) { EventLog.error("폰 프로젝션 열기", e); toast("폰 프로젝션 화면을 열 수 없습니다."); }
     }
@@ -220,6 +218,7 @@ public final class QuickHomeLauncher extends Activity {
         visible = true; face.nemesisIcon(car.nemesisIcon()); links.start();
         monitor.start(); ap.start(); profile.start(); tick.run(); showProjection();
         nowPlaying.start();
+        PhoneWatch.listen(new Runnable() { public void run() { showLateNotice(); } });
         if (SystemClock.elapsedRealtime() - weatherReceived >= 30 * 60 * 1000L) showWeather(new WeatherFeed.Report());
         feed.start(); handler.postDelayed(request, 10 * 60 * 1000L);
     }
@@ -230,10 +229,10 @@ public final class QuickHomeLauncher extends Activity {
             unregisterReceiver(clockChanges);
             unregisterReceiver(managerChanges);
         }
+        PhoneWatch.listen(null);
         monitor.stop(); nowPlaying.stop();
         visible = false; ap.stop(); profile.stop(); links.stop(); car.activePackage = "";
         feed.stop(); handler.removeCallbacksAndMessages(null);
-        pendingPhoneConnection = "";
         super.onStop();
     }
 }

@@ -57,7 +57,8 @@ process_alive() {
     [ "$file_boot" = "$boot_id" ] && [ -d "$PROC_ROOT/$file_pid" ]
 }
 if process_alive "$DRIVER_RUN/service.pid"; then echo 'service=yes'; else echo 'service=no'; fi
-if process_alive "$DRIVER_RUN/apd.pid"; then echo 'daemon=yes'; else echo 'daemon=no'; fi
+# 데몬의 번호는 앱이 root 없이 데몬이 살아 있는지 지켜보는 데 쓴다
+if process_alive "$DRIVER_RUN/apd.pid"; then echo 'daemon=yes'; echo "daemon_pid=$file_pid"; else echo 'daemon=no'; fi
 
 if [ -d "$NET_ROOT/wlan0" ]; then
     echo 'wlan=yes'

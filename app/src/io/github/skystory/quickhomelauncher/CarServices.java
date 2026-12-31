@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import java.io.File;
 
 // 모드 번호·진입점·날씨 규격의 일부는 MIT 라이선스 코드에서 왔다. assets/THIRD-PARTY-MIT.txt 참고
 final class CarServices {
@@ -16,6 +17,8 @@ final class CarServices {
     static final String DRIVER_STATUS = "io.github.skystory.danpungwifi";
     static final String STOCK = "com.android.launcher3";
     static final String STATUS = "com_phoneprojection_status_change";
+    private static final String PHONE_PROJECTION = "com.daudio.app.phoneprojection", PHONE_PROJECTION_SERVICE = "phoneprojection";
+    static final long SETTINGS_GUARD_SECONDS = 150, SETTINGS_WARM_UP_SECONDS = 10;
     final Context context;
     String activePackage = "";
     boolean known, carplay, androidAuto;
@@ -102,6 +105,27 @@ final class CarServices {
         context.startActivity(home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
+    /**
+     * 폰 연결 설정(DeviceConnectionSettings)을 열어도 되는가. 부팅 직후 phoneprojection 이 준비되기 전에 열면 그 화면이 꺼진다.
+     * 서비스가 등록되고 프로세스가 뜬 지 10초가 지나야 준비된 것으로 본다. 확인할 수 없는 차에서 영영 못 열지 않도록 부팅 뒤 150초까지만 막는다.
+     */
+    static boolean connectionSettingsReady(File processRoot, long uptimeSeconds) {
+        if (uptimeSeconds >= SETTINGS_GUARD_SECONDS) return true;
+        long startedSeconds = ProcessUsage.startSeconds(processRoot, PHONE_PROJECTION);
+        return serviceRegistered(PHONE_PROJECTION_SERVICE) && startedSeconds >= 0 && uptimeSeconds - startedSeconds >= SETTINGS_WARM_UP_SECONDS;
+    }
+
+    /** 누르면 폰 연결 설정이 열리는 상태인가(CarPlay·Android Auto 가 아님) */
+    boolean opensConnectionSettings(boolean useAndroidAuto) {
+        return !useAndroidAuto && !carplay && !PhoneState.CARPLAY.equals(activePackage);
+    }
+
+    /** 확인할 방법이 없으면 등록된 것으로 보고 프로세스가 뜬 때만 따진다. */
+    private static boolean serviceRegistered(String name) {
+        try { return Class.forName("android.os.ServiceManager").getMethod("checkService", String.class).invoke(null, name) != null; }
+        catch (Exception | LinkageError unavailable) { return true; }
+    }
+
     void startPhone(boolean useAndroidAuto) throws Exception {
         if (useAndroidAuto) {
             try {
@@ -124,8 +148,7 @@ final class CarServices {
             if (context.startService(shortcut) == null) throw new IllegalStateException();
             return;
         }
-        String target = carplay || PhoneState.CARPLAY.equals(activePackage) ? "com.daudio.app.dipo/.ui.DipoActivity" :
-            "com.daudio.app.phoneprojection/.settings.ui.DeviceConnectionSettings";
+        String target = opensConnectionSettings(false) ? PHONE_PROJECTION + "/.settings.ui.DeviceConnectionSettings" : "com.daudio.app.dipo/.ui.DipoActivity";
         context.startActivity(new Intent(Intent.ACTION_MAIN).setComponent(ComponentName.unflattenFromString(target)));
     }
 }

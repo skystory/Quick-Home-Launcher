@@ -59,6 +59,8 @@ public final class ApStatusCheck {
         expectReport(ApStatus.State.IDLE, "aa-wake", "aa_wake=진행_중");
         expectReport(ApStatus.State.READY, "connected", "aa_link=연결됨");
         expectReport(ApStatus.State.IDLE, "idle", "aa_link=끊김");
+        // 실차 12-31 05:55:43: 동글을 뽑았는데 드라이버의 연결 기록이 남아 20초 동안 "정상"으로 보였다
+        expectReport(ApStatus.State.UNRECOGNIZED, "dongle-absent", "wlan=no", "dongle=no", "ap_state=10", "aa_link=연결됨");
         // 오래된 기록이나 멈춘 데몬의 "연결됨"은 믿지 않는다
         expectReport(ApStatus.State.WAITING, "daemon-start", "daemon=no", "aa_link=연결됨");
         expectReport(ApStatus.State.WAITING, "status-wait", "snapshot=", "aa_link=연결됨");

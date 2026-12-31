@@ -31,6 +31,10 @@ public class Intent {
 }''',
 'io/github/skystory/quickhomelauncher/PhoneLink.java': '''package io.github.skystory.quickhomelauncher;
 class PhoneLink {boolean hasBluetoothPhone(){return false;} String bluetoothName(){return "";}}''',
+'android/os/ServiceManager.java': '''package android.os;
+public class ServiceManager { public static boolean registered;
+ public static IBinder checkService(String name){if(!name.equals("phoneprojection"))throw new AssertionError();return registered?new Binder():null;}
+}''',
 'com/hkmc/mode/ModeManager.java': '''package com.hkmc.mode;
 import android.content.Context;
 public class ModeManager {
@@ -55,7 +59,18 @@ public class ProjectionEntryCheck {
   car.carplay=true;car.startPhone(false);check(c.opened.component.value.equals("com.daudio.app.dipo/.ui.DipoActivity"));
   car.carplay=false;car.startPhone(false);check(c.opened.component.value.endsWith("/.settings.ui.DeviceConnectionSettings"));
   check(ModeManager.launch==4&&ModeManager.change==3);
-  System.out.println("6 AA/CarPlay entry cases passed (OEM calls simulated)");
+  // 부팅 직후 phoneprojection 이 준비되기 전에는 순정 연결 설정을 열지 않는다
+  check(car.opensConnectionSettings(false)&&!car.opensConnectionSettings(true));
+  car.carplay=true;check(!car.opensConnectionSettings(false));car.carplay=false;
+  java.io.File proc=new java.io.File(args[0]);
+  android.os.ServiceManager.registered=true;
+  check(!CarServices.connectionSettingsReady(new java.io.File(args[0],"none"),34));   // 프로세스가 아직 없음
+  check(!CarServices.connectionSettingsReady(proc,34));                                // 31초에 떠서 3초 지남(12-28 18:51 실차)
+  check(CarServices.connectionSettingsReady(proc,41));
+  android.os.ServiceManager.registered=false;
+  check(!CarServices.connectionSettingsReady(proc,60));                                // 서비스가 등록되지 않음
+  check(CarServices.connectionSettingsReady(proc,150));                                // 확인할 수 없는 차에서도 결국 열림
+  System.out.println("15 AA/CarPlay entry cases passed (OEM calls simulated)");
  }
 }'''}
 with tempfile.TemporaryDirectory() as tmp:
@@ -66,6 +81,10 @@ with tempfile.TemporaryDirectory() as tmp:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
         sources.append(str(path))
-    sources += [str(ROOT / 'app/src/io/github/skystory/quickhomelauncher' / name) for name in ['CarServices.java','PhoneState.java']]
+    sources += [str(ROOT / 'app/src/io/github/skystory/quickhomelauncher' / name) for name in ['CarServices.java','PhoneState.java','ProcessUsage.java','PerformanceStats.java']]
+    process = temp / 'proc/812'
+    process.mkdir(parents=True)
+    (process / 'cmdline').write_bytes(b'com.daudio.app.phoneprojection\0')
+    (process / 'stat').write_text('812 (phoneprojection) S 1 1 0 0 -1 0 0 0 0 0 5 5 0 0 20 0 9 0 3100 0 900\n')
     subprocess.run(['javac','-encoding','UTF-8','-cp',sdk,'-d',str(temp),*sources],check=True)
-    subprocess.run(['java','-cp',str(temp)+os.pathsep+sdk,'io.github.skystory.quickhomelauncher.ProjectionEntryCheck'],check=True)
+    subprocess.run(['java','-cp',str(temp)+os.pathsep+sdk,'io.github.skystory.quickhomelauncher.ProjectionEntryCheck', str(temp / 'proc')],check=True)

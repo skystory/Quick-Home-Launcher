@@ -150,8 +150,6 @@ public final class SystemInfoCheck {
         expect(!SystemMonitor.needsSampling(false, true, true) && !SystemMonitor.needsSampling(true, false, false), "안 보이면 재지 않음");
         expect(SystemMonitor.needsSampling(true, true, false) && SystemMonitor.needsSampling(true, false, true), "보이면 잼");
         same("1분 5초", SystemMonitor.duration(65));
-        expect(ApStatus.pollMs(ApStatus.State.READY, 59) == 5000 && ApStatus.pollMs(ApStatus.State.READY, 60) == 15000, "안정되면 늦춤");
-        expect(ApStatus.pollMs(ApStatus.State.WAITING, 600) == 5000, "준비 중에는 그대로");
         same("2.9.4", LauncherApplication.metadataValue("[nemesis]\nid=x\npackage-version=\"2.9.4\"\n", "package-version"));
         same("?", LauncherApplication.metadataValue("", "package-version"));
 

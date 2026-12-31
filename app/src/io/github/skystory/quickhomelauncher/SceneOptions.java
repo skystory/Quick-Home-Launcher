@@ -63,6 +63,9 @@ final class SceneOptions {
         }
     }
 
+    /** 런처가 시작될 때마다 새 풍경을 고르는가 */
+    boolean picksAtStart() { return when == WHEN_AUTO || when == WHEN_OPENED; }
+
     static SceneOptions load(Context context) {
         String saved = settings(context).getString(KEY, null);
         return parse(saved != null ? saved : Wallpaper.restoredSceneOptions());

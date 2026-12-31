@@ -27,6 +27,12 @@ final class EventLog {
     /** 프로세스가 시작될 때 한 번 부른다. 처리하지 못한 오류도 기록한 뒤 원래 처리기에 넘긴다. */
     static void start(Context context) {
         folder = context.getFilesDir();
+        final File own = folder;
+        WRITER.execute(new Runnable() {                // 뒤이어 적는 기록보다 먼저 끝난다
+            @Override public void run() {
+                if (adopt(new File(RootCommand.PACKAGE_DIR), own)) append(own, line("앱", "업데이트하기 전의 기록을 이어받음"));
+            }
+        });
         final Thread.UncaughtExceptionHandler systemHandler = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
             @Override public void uncaughtException(Thread thread, Throwable error) {
@@ -52,6 +58,22 @@ final class EventLog {
     static void afterWrites(Runnable job) { WRITER.execute(job); }
 
     static File folder() { return folder; }
+
+    /** 업데이트하면 앱의 파일이 지워진다. 설치 훅이 옮겨 둔 기록이 있고 아직 아무것도 적지 않았으면 가져온다. */
+    static synchronized boolean adopt(File saved, File target) {
+        if (new File(target, CURRENT_NAME).exists() || new File(target, PREVIOUS_NAME).exists()) return false;
+        boolean adopted = false;
+        for (String name : new String[]{PREVIOUS_NAME, CURRENT_NAME}) {
+            File source = new File(saved, name), copy = new File(target, name);
+            if (!source.canRead() || source.length() > FILE_LIMIT_BYTES) continue;
+            try (InputStream in = new FileInputStream(source); OutputStream out = new FileOutputStream(copy)) {
+                byte[] buffer = new byte[8192];
+                for (int count; (count = in.read(buffer)) > 0; ) out.write(buffer, 0, count);
+                adopted = true;
+            } catch (IOException | RuntimeException failed) { copy.delete(); }
+        }
+        return adopted;
+    }
 
     /** 시계가 맞지 않는 부팅 직후에도 순서를 알 수 있게 부팅 뒤 초를 함께 적는다. */
     private static String line(String category, String message) {

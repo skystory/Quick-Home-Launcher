@@ -72,6 +72,7 @@ final class BootBoostCheck {
         bluetooth();
         slow();
         quiet();
+        serviceLog();
         apps();
         check(BootBoost.result("WARNING: linker\nresult=done 준비됨\n").equals("done 준비됨"), "출력에서 결과만");
         check(BootBoost.result("").startsWith("fail"), "응답 없음은 실패");
@@ -170,6 +171,23 @@ final class BootBoostCheck {
         check(BootBoostRoot.run("report", car).startsWith("fail"), "결과가 없으면 알림");
     }
 
+    /** 서비스 로그(boot-boost.log) 한 줄에 언제, 무엇이 됐는지 남는지 */
+    private static void serviceLog() throws Exception {
+        FakeCar car = new FakeCar().config("bluetooth", "slow=com.hkmc.telematics.Weather");
+        car.files.get(BootBoostRoot.SETTINGS).add("boot-quiet=settings,soundsettings");
+        car.states.put(BootBoostRoot.QUIET_RECEIVERS[1], 2);
+        String log = BootBoostRoot.run("boot", car);
+        check(log.startsWith("done ") && !log.contains("\n"), "result=done 형식과 한 줄 " + log);
+        check(log.contains("블루투스 먼저 깨우기: done 부팅 뒤 ") && log.contains("덜 급한 앱 천천히 시작: done 부팅 뒤 "), "한 일과 때 " + log);
+        check(log.contains("깨움: com.hkmc.telematics.Weather") && log.contains("쉬게 하기: fail 고른 앱 2개 가운데 1개"), "깨운 앱과 쉬는 앱 " + log);
+        check(!bootResult(car).contains("쉬게 하기"), "설정 화면에 옮기는 결과는 그대로");
+
+        log = BootBoostRoot.run("boot", new FakeCar().config("bluetooth"));
+        check(log.contains("천천히 시작: 끔") && log.contains("쉬게 하기: 끔"), "끈 항목도 적음 " + log);
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Seoul"));
+        check(BootBoostRoot.logTime(92440, 1420038003000L).equals("부팅 뒤 92.4초, 시계 2015-01-01 00:00:03, "), "지난 시간이 앞 " + BootBoostRoot.logTime(92440, 1420038003000L));
+    }
+
     private static void quiet() throws Exception {
         String all = "settingscommon,settings,soundsettings,buttonsettings,generalsettings";
         String common = BootBoostRoot.QUIET_RECEIVERS[0], settings = BootBoostRoot.QUIET_RECEIVERS[1], sound = BootBoostRoot.QUIET_RECEIVERS[2];
@@ -181,7 +199,7 @@ final class BootBoostCheck {
         car.quiet("settings,buttonsettings");
         check(BootBoostRoot.run("quiet", car).equals("done 2개를 쉬게 하고 1개를 되돌림"), "고른 것이 바뀜");
         check(car.states.get(sound) == 0 && car.states.get(settings) == 2 && car.lines(BootBoostRoot.QUIET_RECORD).size() == 2, "바뀐 것만 손댐");
-        check(BootBoostRoot.run("quiet", car).equals("done 0개를 쉬게 하고 0개를 되돌림") && car.lines(BootBoostRoot.QUIET_RECORD).size() == 2, "다시 해도 기록 유지");
+        check(BootBoostRoot.run("quiet", car).equals("done 0개를 쉬게 하고 0개를 되돌림(이미 쉬던 앱 2개)") && car.lines(BootBoostRoot.QUIET_RECORD).size() == 2, "다시 해도 기록 유지");
         car.quiet("");
         check(BootBoostRoot.run("quiet", car).startsWith("done 0개를 쉬게 하고 2개") && car.allRestored() && !car.exists(BootBoostRoot.QUIET_RECORD), "모두 끔");
 

@@ -56,11 +56,13 @@
         "io.github.skystory.quickhomelauncher.BootBoostCheck",
         "io.github.skystory.quickhomelauncher.BriefingCheck",
         "io.github.skystory.quickhomelauncher.ClockFormatCheck",
+        "io.github.skystory.quickhomelauncher.ConnectionCheck",
         "io.github.skystory.quickhomelauncher.EventLogCheck",
         "io.github.skystory.quickhomelauncher.GreetingCheck",
         "io.github.skystory.quickhomelauncher.HomeRootCheck",
         "io.github.skystory.quickhomelauncher.PerformanceStatsCheck",
         "io.github.skystory.quickhomelauncher.PhoneStateCheck",
+        "io.github.skystory.quickhomelauncher.ProbeScheduleCheck",
         "io.github.skystory.quickhomelauncher.RootCommandCheck",
         "io.github.skystory.quickhomelauncher.StartupNoticeCheck"
       ],

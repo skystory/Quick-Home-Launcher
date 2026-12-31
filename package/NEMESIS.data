@@ -3,8 +3,8 @@ version=1.2
 id=Quick-Home-Launcher
 name=Quick-Home-Launcher
 type=application,service
-package-version=1.9.0
-changelog="날씨·계절·요일에 맞춘 인사말, 차량 이미지를 빼면 그 자리에 날씨를 크게 표시"
+package-version=1.10.1
+changelog="동글 상태 확인 부담 줄임, 부팅 빠르게 기록 보완, 뒤로 가기·부팅 직후 폰 연결 설정 보호"
 short-desc="단풍용 홈 런처 · 동글 핫스팟 상태 · 차량별 배경"
 detailed-desc="단풍과 단풍전용와이파이드라이버의 동글·핫스팟·Android Auto 연결 상태를 홈 화면에 표시합니다. 폰 프로젝션은 직접 눌러 실행하고, 오른쪽 아래에 CPU·메모리 사용률을 표시하고, 누르면 프로세스 목록이 열립니다."
 favicon=res/icon.png
@@ -44,6 +44,20 @@ key=system-info
 type=checkbox
 title=홈 화면에 시스템 정보 표시
 summary=오른쪽 아래에 CPU·메모리 사용률과 온도, 많이 쓰는 프로세스를 계속 보여 줍니다. 끄면 재지도 않습니다. 끈 뒤에도 프로필 이름을 길게 누르면 볼 수 있습니다.
+default=1
+
+[setting.2]
+key=late-alert
+type=checkbox
+title=폰 연결이 늦으면 알리기
+summary=블루투스가 연결된 뒤 1분이 지나도 Android Auto(또는 CarPlay)가 붙지 않으면 홈 화면에 알려 줍니다.
+default=1
+
+[setting.3]
+key=usb-log
+type=checkbox
+title=USB를 꽂으면 로그 저장
+summary=시계를 길게 눌러 로그를 한 번 저장한 USB를 다시 꽂으면 자동으로 저장합니다. 다른 USB에는 쓰지 않습니다.
 default=1
 
 [setting.10]
@@ -103,3 +117,10 @@ type=info
 page=boot
 title=마지막 부팅 결과
 summary=켜고 다시 시작하면 부팅 3분 뒤에 나옵니다.
+
+[setting.17]
+key=boot-times
+type=info
+page=boot
+title=폰 연결 시간
+summary=부팅할 때마다 재서, 켠 부팅과 끈 부팅의 가운데 값을 비교해 보여 줍니다.

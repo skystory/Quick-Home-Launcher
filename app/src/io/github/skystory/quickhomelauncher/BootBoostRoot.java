@@ -9,14 +9,16 @@ import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
 /**
  * "부팅 빠르게(실험)"에서 root 권한이 필요한 부분. package/bin/boot-boost.sh 가 app_process 로 실행하고, 할 일을 마치면 끝난다.
- * 결과는 "result=done|skip|fail 설명" 한 줄로 알린다. 순정 파일은 바꾸지 않는다.
+ * 결과는 "result=done|skip|fail 설명" 한 줄로 알린다. boot 만 그 앞에 부팅 뒤 지난 시간과 시계를 적는다. 순정 파일은 바꾸지 않는다.
  *
  * boot     : 부팅 때마다 NEMESIS 서비스가 한 번 실행한다. 할 일은 NEMESIS 설정(SETTINGS), 앱 목록은 앱이 적어 둔 APPS 에서 읽는다.
  *   블루투스 먼저 깨우기 — 순정 블루투스 앱은 부팅 알림(BOOT_COMPLETED)을 앱 수십 개와 한 줄로 서서 받는다. 블루투스가 켜지자마자
@@ -92,8 +94,10 @@ public final class BootBoostRoot {
         } catch (Throwable failed) {
             result = "fail " + reason(failed);
         }
-        try { new PrintStream(System.out, true, "UTF-8").println("result=" + result); }
-        catch (java.io.UnsupportedEncodingException impossible) { System.out.println("result=" + result); }
+        // 부팅 때의 출력은 앱이 읽지 않고 서비스 로그에만 남으므로 때를 앞에 적는다. 나머지는 앱이 "result=" 로 시작하는 줄을 읽는다
+        String time = "boot".equals(mode) ? logTime(android.os.SystemClock.elapsedRealtime(), System.currentTimeMillis()) : "";
+        try { new PrintStream(System.out, true, "UTF-8").println(time + "result=" + result); }
+        catch (java.io.UnsupportedEncodingException impossible) { System.out.println(time + "result=" + result); }
         System.exit(result.startsWith("fail") ? 1 : 0);
     }
 
@@ -129,7 +133,37 @@ public final class BootBoostRoot {
             results.add("덜 급한 앱 천천히 시작: " + releaseSlow(device));
             device.write(BOOT_RESULT, results);
         }
-        return "done " + results.size() + "가지";
+        return "done " + logText(device, slow, results);
+    }
+
+    /** 서비스 로그(boot-boost.log)에 남길 항목별 결과. 끈 항목도 적어 무엇을 하지 않았는지 알 수 있게 한다. */
+    private static String logText(Device device, boolean slow, List<String> results) {
+        List<String> items = new ArrayList<String>(results);
+        if (!slow) items.add("덜 급한 앱 천천히 시작: 끔");
+        if (!"1".equals(setting(device, PackageSettings.BOOT_BLUETOOTH))) items.add("블루투스 먼저 깨우기: 끔");
+        items.add("덜 급한 앱 쉬게 하기: " + quietText(device, PackageSettings.words(setting(device, PackageSettings.BOOT_QUIET))));
+        StringBuilder text = new StringBuilder();
+        for (String item : items) text.append(text.length() == 0 ? "" : " | ").append(item);
+        return text.toString();
+    }
+
+    /** 부팅 때는 바꾸지 않고 지금 상태만 읽는다. 바꾸는 일은 앱이 quiet 로 따로 시킨다. */
+    private static String quietText(Device device, List<String> wanted) {
+        if (wanted.isEmpty()) return "끔";
+        int present = 0, resting = 0;
+        try {
+            for (String receiver : QUIET_RECEIVERS) {
+                int state = wanted.contains(quietName(receiver)) ? device.receiverState(receiver) : STATE_MISSING;
+                if (state != STATE_MISSING) present++;
+                if (isDisabled(state)) resting++;
+            }
+        } catch (Exception failed) { return "fail " + reason(failed); }
+        return (resting == present ? "done " : "fail ") + "고른 앱 " + present + "개 가운데 " + resting + "개가 쉬는 중";
+    }
+
+    /** "부팅 뒤 92.4초, 시계 2027-01-01 08:12:33, ". 부팅 직후에는 시계가 2015-01-01 이라 지난 시간을 앞에 적는다. */
+    static String logTime(long sinceBootMs, long clockMs) {
+        return "부팅 뒤 " + seconds(sinceBootMs) + "초, 시계 " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date(clockMs)) + ", ";
     }
 
     private static String setting(Device device, String key) {
@@ -237,10 +271,11 @@ public final class BootBoostRoot {
 
     static String wakeBluetooth(Device device) throws Exception {
         if (driverHandles(device)) return "skip 드라이버 패키지의 같은 기능이 켜져 있어 맡김";
-        String waitingFor;
+        String waitingFor, waitedFor = "";
         while (true) {
             waitingFor = waitingFor(device);
             if (waitingFor.isEmpty()) break;
+            waitedFor = "(" + waitingFor + " 기다림)";
             if (device.sinceBootMs() >= GIVE_UP_MS) return "skip 부팅 뒤 " + GIVE_UP_MS / 1000 + "초까지 " + waitingFor + " 기다리다 그만둠";
             device.pause(POLL_MS);
         }
@@ -258,7 +293,7 @@ public final class BootBoostRoot {
             try { device.sendBootCompleted(receiver, true); }
             catch (Exception failed) { failures++; sent.append("(실패: ").append(reason(failed)).append(')'); }
         }
-        return (failures == receivers.size() ? "fail" : "done") + " 부팅 뒤 " + seconds(sentAt) + "초에 먼저 깨움: " + sent;
+        return (failures == receivers.size() ? "fail" : "done") + " 부팅 뒤 " + seconds(sentAt) + "초에 먼저 깨움" + waitedFor + ": " + sent;
     }
 
     /** 아직 기다릴 것이 있으면 그 이름, 다 됐으면 빈 문자열. 가벼운 확인부터 한다. */
@@ -287,12 +322,13 @@ public final class BootBoostRoot {
 
     /** wanted: 쉬게 할 앱(QUIET_RECEIVERS 패키지 이름의 마지막 부분). 나머지는 우리가 끈 것만 되돌린다. */
     static String quiet(Device device, List<String> wanted) throws Exception {
+        int alreadyQuiet = 0;
         List<String> recorded = quietRecord(device), toDisable = new ArrayList<String>(), toRestore = new ArrayList<String>();
         for (String receiver : QUIET_RECEIVERS) {
             boolean chosen = wanted.contains(quietName(receiver));
             int state = chosen || recorded.contains(receiver) ? device.receiverState(receiver) : STATE_MISSING;
             if (state == STATE_MISSING) recorded.remove(receiver);
-            else if (chosen) { if (!isDisabled(state)) toDisable.add(receiver); }
+            else if (chosen) { if (isDisabled(state)) alreadyQuiet++; else toDisable.add(receiver); }
             else if (state == STATE_DISABLED) toRestore.add(receiver);
             else recorded.remove(receiver);                            // 그사이 다른 곳에서 켰다
         }
@@ -310,7 +346,7 @@ public final class BootBoostRoot {
             catch (Exception refused) { failed.append(", ").append(packageOf(receiver)).append(" 되돌리기 실패: ").append(reason(refused)); }
         }
         writeRecord(device, recorded);
-        return (failed.length() > 0 ? "fail " : "done ") + disabled + "개를 쉬게 하고 " + restored + "개를 되돌림" + failed;
+        return (failed.length() > 0 ? "fail " : "done ") + disabled + "개를 쉬게 하고 " + restored + "개를 되돌림" + (alreadyQuiet > 0 ? "(이미 쉬던 앱 " + alreadyQuiet + "개)" : "") + failed;
     }
 
     private static void writeRecord(Device device, List<String> recorded) throws IOException {

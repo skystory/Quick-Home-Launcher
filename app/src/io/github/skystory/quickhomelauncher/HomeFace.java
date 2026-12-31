@@ -29,6 +29,7 @@ import android.widget.Toast;
 /** Live, accessible native controls on the shared landscape exported by render_chrome.py. */
 final class HomeFace {
     private static final float DIVIDER_Y = 230, DIVIDER_GAP = 30;    // home_chrome.png 의 구분선
+    private static final float LATE_NOTICE_X = 74, LATE_NOTICE_Y = 392, LATE_NOTICE_WIDTH = 520;
     private static final float WEATHER_SHADE_X = 975, WEATHER_SHADE_Y = 222, WEATHER_SHADE_RADIUS = 180, WEATHER_SHADE_STRETCH = 1.6f;
     private final Activity activity;
     private final FrameLayout canvas;
@@ -55,9 +56,9 @@ final class HomeFace {
     private WeatherFeed.Report weatherReport;
     private String weatherMessage = "";
     private Boolean profileVisible;
-    private final TextView performance;
+    private final TextView performance, lateNotice;
 
-    HomeFace(Activity activity, final Runnable refreshClock, Runnable projection, Runnable apDetails, final Runnable refreshAp, Runnable nemesis, Runnable home) {
+    HomeFace(Activity activity, final Runnable refreshClock, Runnable projection, final Runnable apDetails, final Runnable refreshAp, Runnable nemesis, Runnable home) {
         this.activity = activity;
         design = new FaceLayout(activity);
         korean = font("Pretendard-Regular.otf");
@@ -208,6 +209,30 @@ final class HomeFace {
         action("네메시스 매니저 열기","#nemesis-button",nemesis);
         action("기본 홈 돌아가기","#home-button",home);
         root.addView(performance, infoPlace);
+
+        // 폰 영역 바로 아래의 빈 자리. 누르면 Wi-Fi 상태를 열고 이번 연결에서는 다시 띄우지 않는다
+        lateNotice = new TextView(activity);
+        lateNotice.setTypeface(korean); lateNotice.setTextColor(0xffffdca3);
+        lateNotice.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(12, px(14)));
+        lateNotice.setIncludeFontPadding(false); lateNotice.setMaxLines(3);
+        lateNotice.setPadding(px(10), px(5), px(10), px(5));
+        GradientDrawable noticeBackground = new GradientDrawable();
+        noticeBackground.setColor(0xb30a1020); noticeBackground.setCornerRadius(px(6));
+        lateNotice.setBackground(noticeBackground);
+        lateNotice.setVisibility(View.GONE); lateNotice.setFocusable(true);
+        lateNotice.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View view) { PhoneWatch.acknowledge(); lateNotice(null); apDetails.run(); }
+        });
+        FrameLayout.LayoutParams noticePlace = new FrameLayout.LayoutParams(-2, -2);
+        noticePlace.leftMargin = px(LATE_NOTICE_X); noticePlace.topMargin = px(LATE_NOTICE_Y);
+        lateNotice.setMaxWidth(px(LATE_NOTICE_WIDTH));
+        canvas.addView(lateNotice, noticePlace);
+    }
+
+    /** null 이면 숨긴다. */
+    void lateNotice(String text) {
+        if (text != null && !TextUtils.equals(text, lateNotice.getText())) lateNotice.setText(text);
+        lateNotice.setVisibility(text == null ? View.GONE : View.VISIBLE);
     }
 
     /** 오른쪽 아래 정보를 누르거나 프로필 이름을 길게 누르면 프로세스 목록을 연다. */

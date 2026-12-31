@@ -49,6 +49,8 @@ public final class AutoSceneCheck {
     }
 
     private static void due() {
+        for (int when = 0; when < SceneOptions.WHEN_LABELS.length; when++)      // 런처가 시작될 때 새로 고르는 방식만 시계보다 먼저 고른다
+            eq(due(when, true, false, 0, 0, 1, 1, 0), new SceneOptions(false, 0, when).picksAtStart());
         final int today = 2026364, yesterday = 2026363, noon = 13, evening = 14;
         for (int when = 0; when < SceneOptions.WHEN_LABELS.length; when++) {
             eq(false, due(when, true, true, AutoScene.UNKNOWN_MOMENT, noon, today, yesterday, 999));    // 시계가 맞기 전

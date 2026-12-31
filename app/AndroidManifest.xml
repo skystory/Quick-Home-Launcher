@@ -1,8 +1,10 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.skystory.quickhomelauncher" android:versionName="1.9.0" android:versionCode="190">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.skystory.quickhomelauncher" android:versionName="1.10.1" android:versionCode="1101">
   <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="19"/>
   <uses-permission android:name="android.permission.BLUETOOTH"/>
   <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+  <!-- 이 헤드유닛은 화면이 닫힐 때(Activity.finish) 이 권한을 확인한다. 없으면 앱이 꺼진다 -->
+  <uses-permission android:name="android.permission.GET_TASKS"/>
   <application android:name="io.github.skystory.quickhomelauncher.LauncherApplication" android:label="Quick-Home-Launcher" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" android:allowBackup="false">
     <activity android:name="io.github.skystory.quickhomelauncher.QuickHomeLauncher" android:screenOrientation="landscape" android:launchMode="singleTask" android:exported="true">
       <intent-filter>

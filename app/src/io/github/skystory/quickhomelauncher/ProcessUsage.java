@@ -99,6 +99,21 @@ final class ProcessUsage {
         }
     }
 
+    /** 이 이름의 프로세스가 켜진 때(부팅 뒤 초). 없으면 -1 */
+    static long startSeconds(File procRoot, String processName) {
+        String[] pids = procRoot.list();
+        if (pids == null) return -1;
+        for (String pid : pids) {
+            if (pid.isEmpty() || pid.charAt(0) < '0' || pid.charAt(0) > '9') continue;
+            File folder = new File(procRoot, pid);
+            String commandLine = PerformanceStats.read(new File(folder, "cmdline").getPath(), true);
+            if (!processName.equals(commandLine.split("[\\x00\n]", 2)[0])) continue;
+            Entry process = parseStat(PerformanceStats.read(new File(folder, "stat").getPath(), true));
+            if (process != null) return process.startSeconds();
+        }
+        return -1;
+    }
+
     /** /proc/PID/stat. 이름에 공백과 괄호가 들어갈 수 있어 마지막 ')' 뒤부터 센다. */
     static Entry parseStat(String text) {
         int open = text.indexOf('('), close = text.lastIndexOf(')');

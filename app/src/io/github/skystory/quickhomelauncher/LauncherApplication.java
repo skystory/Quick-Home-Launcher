@@ -21,6 +21,8 @@ public final class LauncherApplication extends Application {
         BootReport.start(this);
         BootBoost.start(this);
         HomeChooser.keepDefault(this);
+        PhoneWatch.start(this);
+        UsbWatch.start(this);
     }
 
     /** DN823HEV.KOR… 형식의 차량 SW 버전. Build.PRODUCT 는 다른 값이라 쓰지 않는다. */

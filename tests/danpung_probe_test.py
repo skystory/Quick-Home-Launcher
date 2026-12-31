@@ -69,6 +69,7 @@ with tempfile.TemporaryDirectory() as temp:
         for key, value in expected.items():
             assert actual.get(key) == value, (key, value, actual)
         assert before == tree(), '상태 읽기가 파일을 바꿈'
+        assert ('daemon_pid' in actual) == (actual.get('daemon') == 'yes'), actual
         assert not {'security', 'psk_len_ok', 'acc_from'} & set(actual), actual
         passed_count += 1
 
@@ -78,7 +79,7 @@ with tempfile.TemporaryDirectory() as temp:
     for name, value in (('idVendor', '0bda'), ('idProduct', 'b831'), ('busnum', '1'), ('devnum', '5')):
         (dongle / name).write_text(value + '\n')
     (net / 'wlan0').mkdir(); (net / 'wlan0/device').symlink_to(interface)
-    run(driver='yes', danpung='yes', danpung_mode='stock', service='yes', daemon='yes', wlan='yes', exposed=None,
+    run(driver='yes', danpung='yes', danpung_mode='stock', service='yes', daemon='yes', daemon_pid='72', wlan='yes', exposed=None,
         snapshot='yes', ap_state='13', ap_mode='2', acc_off='?', aa_link='연결됨', aa_wake='연결됨(순정)')
     # 가드가 만든 빈 폴더는 보호된 상태, 문자 장치 노드가 보이면 노출된 상태
     (usbfs / '001/005').mkdir(parents=True)

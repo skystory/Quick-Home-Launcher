@@ -105,6 +105,7 @@ final class AutoScene {
     private static List<Scene> scenes;
     private static Scene current;
     private static boolean chosenHere;                                 // 런처가 시작된 뒤 한 번이라도 골랐는가
+    private static boolean guessedHere;                                // 시계가 맞기 전에 지난번 시간대로 미리 골랐는가
     private static long chosenAt;
     private static Bitmap ready;
     private static String readyKey = "";
@@ -137,6 +138,17 @@ final class AutoScene {
         // 업데이트 뒤에는 고른 때의 기록이 없다. 고정해 둔 풍경은 그대로 잇는다
         boolean keepsFixed = options.when == SceneOptions.WHEN_NEVER && find(scenes, lastId) != null;
         int lastMoment = settings.getInt("scene_moment", keepsFixed ? 0 : UNKNOWN_MOMENT);
+        if (!chosenHere && !again && options.picksAtStart() && lastMoment != UNKNOWN_MOMENT) {
+            if (moment == UNKNOWN_MOMENT && !guessedHere) {
+                current = choose(scenes, options, lastMoment, lastId, RANDOM);
+                guessedHere = true;
+                chosenAt = now;
+                settings.edit().putString("scene", current.id).apply();
+            } else if (guessedHere && moment == lastMoment) {          // 시계가 맞고 보니 같은 시간대다. 미리 고른 풍경을 그대로 쓴다
+                chosenHere = true;
+                settings.edit().putInt("scene_day", day).apply();
+            }
+        }
         if (again || options.due(!chosenHere, opened, moment, lastMoment, day, settings.getInt("scene_day", 0), now - chosenAt)) {
             current = choose(scenes, options, moment, lastId, RANDOM);
             chosenAt = now;
