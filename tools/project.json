@@ -73,6 +73,7 @@
       ],
       "shellTests": [
         "tests/danpung_probe_test.py",
+        "tests/status_poll_test.py",
         "tests/save_log_test.py",
         "tests/system_survey_test.py",
         "tests/safety_sender_test.py",

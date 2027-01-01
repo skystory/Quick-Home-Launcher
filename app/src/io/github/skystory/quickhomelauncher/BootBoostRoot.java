@@ -121,25 +121,27 @@ public final class BootBoostRoot {
         device.delete(BOOT_RESULT);
 
         List<String> slowApps = new ArrayList<String>();
-        if ("1".equals(setting(device, PackageSettings.BOOT_SLOW)))
+        boolean slowChosen = "1".equals(setting(device, PackageSettings.BOOT_SLOW));
+        if (slowChosen)
             slowApps = BootApps.slow(BootApps.parse(device.lines(device.exists(APPS) ? APPS : APPS_BEFORE_UPDATE)));
         List<String> results = new ArrayList<String>();
         // 지난 부팅에 되돌리지 못한 것이 있으면 이번에 고른 앱이 없어도 되돌린다
         boolean slow = !slowApps.isEmpty() || !device.lines(SLOW_RECORD).isEmpty();
         if (slow) results.add("덜 급한 앱 천천히 시작: " + step(device, true, slowApps));
+        else if (slowChosen) results.add("덜 급한 앱 천천히 시작: skip 고른 앱이 없음");
         if ("1".equals(setting(device, PackageSettings.BOOT_BLUETOOTH))) results.add("블루투스 먼저 깨우기: " + step(device, false, null));
         device.write(BOOT_RESULT, results);
         if (slow) {
             results.add("덜 급한 앱 천천히 시작: " + releaseSlow(device));
             device.write(BOOT_RESULT, results);
         }
-        return "done " + logText(device, slow, results);
+        return "done " + logText(device, slow || slowChosen, results);
     }
 
     /** 서비스 로그(boot-boost.log)에 남길 항목별 결과. 끈 항목도 적어 무엇을 하지 않았는지 알 수 있게 한다. */
-    private static String logText(Device device, boolean slow, List<String> results) {
+    private static String logText(Device device, boolean slowReported, List<String> results) {
         List<String> items = new ArrayList<String>(results);
-        if (!slow) items.add("덜 급한 앱 천천히 시작: 끔");
+        if (!slowReported) items.add("덜 급한 앱 천천히 시작: 끔");
         if (!"1".equals(setting(device, PackageSettings.BOOT_BLUETOOTH))) items.add("블루투스 먼저 깨우기: 끔");
         items.add("덜 급한 앱 쉬게 하기: " + quietText(device, PackageSettings.words(setting(device, PackageSettings.BOOT_QUIET))));
         StringBuilder text = new StringBuilder();

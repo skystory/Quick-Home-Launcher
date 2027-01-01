@@ -60,6 +60,8 @@ final class ApStatus {
     /** 동글·데몬·핫스팟이 준비되기를 기다려 주는 시간. 부팅 직후에는 더 오래 기다린다. */
     static final long BOOT_START_SECONDS = 150, WAIT_LIMIT_SECONDS = 60;
     private static final long STOCK_POLL_MS = 3000L;
+    /** root 로 읽지 않은 차례에도 이만큼 지나면 화면에 알린다. 폰 연결 알림을 놓쳤어도 아이콘이 맞게 */
+    private static final long SHOW_AGAIN_MS = 15000L;
     private static final String DANPUNG_PROPERTY = "sys.danpung.wlan";
     static final String PROBE_COMMAND = "sh " + RootCommand.PACKAGE_DIR + "/bin/danpung-status.sh";
     private static final String SOURCE = "ap_stock";
@@ -74,6 +76,7 @@ final class ApStatus {
     private static String lastLogged = "";
     private String waitingReason = "";
     private long waitingSince;
+    private long lastShownMs;
     private final DongleHint.Reader hints = new DongleHint.Reader(new File("/sys/class/net"), new File("/sys/bus/usb/devices"), new File("/proc"));
     private ProbeSchedule schedule = new ProbeSchedule();
     private static String lastHintLog = "";
@@ -165,7 +168,10 @@ final class ApStatus {
             public void run() {
                 if (!started || token != generation) return;
                 if (show != null) show.run();
-                changed.run();                                // 폰 연결 알림을 놓쳤어도 아이콘이 맞게
+                if (show != null || tickStartedMs - lastShownMs >= SHOW_AGAIN_MS) {
+                    lastShownMs = tickStartedMs;
+                    changed.run();
+                }
                 long spentMs = SystemClock.elapsedRealtime() - tickStartedMs;
                 main.postDelayed(poll, Math.max(1000L, ProbeSchedule.TICK_MS - spentMs));
             }

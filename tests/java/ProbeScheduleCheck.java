@@ -90,7 +90,7 @@ public final class ProbeScheduleCheck {
     /** 어느 순간에 바뀌어도 5초 안팎에 표시되는지 1초씩 옮겨 가며 본다. */
     private static long changes() {
         long slowest = 0;
-        for (long delay = 1000; delay <= 8 * MINUTE_MS; delay += 1000) {
+        for (long delay = 1000; delay <= 8 * MINUTE_MS; delay += 700) {
             FakeCar car = new FakeCar();
             car.wifiGoneAt = OPENED_MS + delay;
             Screen screen = open(car).runUntil(car.wifiGoneAt + 30000L);
@@ -126,7 +126,7 @@ public final class ProbeScheduleCheck {
         expect(screen.shown.equals("daemon-start") && screen.shownAt - visible.daemonGoneAt <= 6000L, "데몬이 보이면 5초 안팎");
 
         long slowest = 0;
-        for (long delay = 1000; delay <= 8 * MINUTE_MS; delay += 1000) {
+        for (long delay = 1000; delay <= 8 * MINUTE_MS; delay += 700) {
             FakeCar hidden = new FakeCar();
             hidden.daemonVisible = false;
             hidden.daemonGoneAt = OPENED_MS + delay;
@@ -134,7 +134,7 @@ public final class ProbeScheduleCheck {
             if (!screen.shown.equals("daemon-start")) throw new AssertionError("데몬 멈춤이 표시되지 않음 " + delay);
             slowest = Math.max(slowest, screen.shownAt - hidden.daemonGoneAt);
         }
-        expect(slowest <= 60500L, "데몬을 볼 수 없어도 60초 " + slowest);
+        expect(slowest <= 60000L, "데몬을 볼 수 없어도 60초 " + slowest);
         return slowest;
     }
 

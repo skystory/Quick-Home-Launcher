@@ -184,6 +184,11 @@ final class BootBoostCheck {
 
         log = BootBoostRoot.run("boot", new FakeCar().config("bluetooth"));
         check(log.contains("천천히 시작: 끔") && log.contains("쉬게 하기: 끔"), "끈 항목도 적음 " + log);
+        FakeCar nothingChosen = new FakeCar();
+        nothingChosen.files.put(BootBoostRoot.SETTINGS, Arrays.asList("boot-slow=1"));
+        log = BootBoostRoot.run("boot", nothingChosen);
+        check(log.contains("천천히 시작: skip 고른 앱이 없음") && !log.contains("천천히 시작: 끔"), "켰지만 고른 앱이 없음 " + log);
+        check(BootBoostRoot.run("report", nothingChosen).startsWith("done"), "고른 앱이 없는 것은 실패가 아님");
         java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Seoul"));
         check(BootBoostRoot.logTime(92440, 1420038003000L).equals("부팅 뒤 92.4초, 시계 2015-01-01 00:00:03, "), "지난 시간이 앞 " + BootBoostRoot.logTime(92440, 1420038003000L));
     }
